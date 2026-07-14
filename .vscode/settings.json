@@ -1,0 +1,7 @@
+{
+    "python.defaultInterpreterPath": "/Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/venv/bin/python",
+    "python.pythonPath": "/Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/venv/bin/python",
+    "python.analysis.extraPaths": [
+        "/Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/venv/lib/python3.14/site-packages"
+    ]
+}
