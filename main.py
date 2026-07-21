@@ -36,5 +36,26 @@ def main():
     print(f"- Target Station: {reqs.target_station} (Max {reqs.max_walk_minutes} min walk)")
     print(f"- Vetoes: {reqs.veto_conditions}")
 
+    # 4. Scrape the listings
+    from src.scrapers.craigslist import build_search_url, fetch_listings
+    import json
+
+    print("\n🔍 Booting up Playwright web scraper...")
+    search_url = build_search_url(reqs)
+    raw_results = fetch_listings(search_url, limit=5)
+    
+    # 5. Normalize listings (Day 4)
+    from src.normalizers.craigslist_norm import normalize_batch
+    from src.storage import save_listings, get_listing_count
+
+    print("\nNormalizing listings...")
+    normalized = normalize_batch(raw_results)
+    print(f"  {len(normalized)} normalized (from {len(raw_results)} raw)")
+
+    print("\nSaving to SQLite...")
+    stats = save_listings(normalized)
+    print(f"  Saved: {stats['saved']} new | Updated: {stats['updated']} existing")
+    print(f"  Total in DB: {get_listing_count()}")
+
 if __name__ == "__main__":
     main()

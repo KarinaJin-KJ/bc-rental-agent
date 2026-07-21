@@ -245,3 +245,307 @@ One of the most famous engine parts is the `__name__` variable. When you click "
 | ❓ What confused me | 💡 The Answer |
 |---|---|
 | Are Chain Prompts and Chain of Thought the same thing? | No! Chain of Thought happens inside a *single* AI response (the AI talking to itself). Chain Prompts happen in your Python code (your code passing data between *multiple* separate AI calls). |
+
+---
+
+## Concept 12: BeautifulSoup (Web Scraping Basics)
+*Focus: Extracting data from HTML using the 20/80 rule.*
+
+### 1. Explain Like I'm 5 (ELI5)
+**BeautifulSoup:** Imagine you walk into a massive warehouse full of labeled cardboard boxes, and you need to find one specific price tag. Instead of opening every box yourself, BeautifulSoup is a magical warehouse robot. You just tell the robot: "Find all boxes labeled 'Price' and bring me what is inside." 
+
+### 2. Professional Explanation (For a Senior Engineer)
+"To parse static web pages, we pass the raw HTML payload into the `BeautifulSoup` library, which parses the string into a navigable DOM tree structure. Instead of writing brittle regex patterns to extract data, we traverse the DOM using BeautifulSoup's querying methods (like `.find()` and `.find_all()`) targeting specific semantic tags and CSS classes."
+
+### 3. The 4 Essential BeautifulSoup Tools (And the Python Handoff)
+BeautifulSoup is purely a "hunting" tool. Once it finds the words, it hands them off to Python to be cleaned.
+
+| Tool | What it does | Example Code |
+|---|---|---|
+| **1. `soup.find_all()`** | (The Net) Returns a **list** of every single matching box on the page. Use this to grab all 50 rental listings at once. | `all_listings = soup.find_all("div", class_="rental-listing")` |
+| **2. `soup.find()`** | (The Sniper) Returns only the **first** matching box it sees. Use this when you are inside a listing and just want its title. | `title_box = listing.find("h2", class_="title")` |
+| **3. `.text`** | (Opening the Box) Rips the visible human words out of the HTML tag. Once you do this, it becomes a standard Python String! | `raw_title = title_box.text` |
+| **4. `.get()`** | (Peeling the Sticky Note) Pulls hidden attributes (like links or IDs) off the HTML tag. Once you do this, it becomes a standard Python String! | `link = title_box.get('href')` |
+
+*(Note: After you use `.text` or `.get()`, you are no longer using BeautifulSoup! You now use standard Python string methods like `.strip()` to clean spaces, or `.replace()` to remove dollar signs).*
+
+### 4. Easy-to-Understand Example
+```python
+# 1. Find the big box holding the whole listing
+listing = soup.find("div", class_="rental")
+# 2. Use the sniper to find the exact smaller boxes inside
+title_box = listing.find("h2", class_="title")
+# 3. Open the boxes to get the actual text!
+print(title_box.text) # Prints: Cozy 2-Bed in Kitsilano
+```
+
+---
+
+## Concept 13: HTML Tags & Attributes
+*Focus: The anatomy of a website and the DOM structure.*
+
+### 1. Explain Like I'm 5 (ELI5)
+**HTML Tags:** Imagine a website is a massive warehouse full of cardboard boxes. The tags (`<div>`, `<span>`, `<a>`) define what shape the box is. 
+**Attributes:** Attributes are **sticky notes** slapped on the outside of the boxes. 
+* `class`: A sticky note for CSS (the painters) telling them what color to paint the box.
+* `href`: A sticky note holding a teleportation link.
+* `data-pid`: A custom, secret sticky note used by JavaScript (the muscles) to know which box to move or delete when a user clicks a button.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"Web pages are composed of three layers: HTML for semantic structure (the DOM), CSS for presentation, and JavaScript for client-side logic. HTML attributes act as the data-binding bridge between these layers. By scraping standard attributes like `class` or custom `data-*` attributes injected by modern frontend frameworks, we can reliably extract stateful data (like Post IDs) directly from the DOM without rendering the JS."
+
+### 3. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+|---|---|
+| What does "Fetch the raw HTML payload" mean? | "Fetching" just means downloading. The "payload" is the raw text code of the website *before* your Chrome browser turns it into a pretty visual page. |
+| What is a "Navigable DOM tree structure"? | DOM stands for Document Object Model. Because HTML tags are placed inside of other tags (boxes inside of boxes), it creates a "tree" (parents and children). |
+| What are "brittle regex patterns"? | Regex (Regular Expressions) is an old-school way to search text using math-like symbols. It is "brittle" (fragile) because if a website adds one extra space, your scraper crashes. |
+| What kind of tags does HTML actually have? | The most common ones you will scrape are: `<div>` (a generic division/box), `<a>` (a clickable link), `<span>` (a small piece of text), `<h2>` (a header), and `<img>` (an image). |
+| Is HTML just the skeleton of a website? | Yes! HTML is the skeleton (structure), CSS is the clothes/skin (colors and styles), and JavaScript is the muscle (movement and logic). |
+
+---
+
+## Concept 14: Playwright & Chromium (Bypassing Anti-Bots)
+*Focus: Scraping modern websites safely and reliably.*
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you are an assassin trying to steal a secret martial arts manual (the raw HTML file) from a highly guarded palace (a website like Zillow or Craigslist). 
+If you just walk up to the gates wearing a ninja mask (a standard Python `requests` script), the guards (Anti-Bot systems like Cloudflare) will instantly block you. 
+**Playwright** is your disguise. It launches a literal, invisible Google Chrome browser (Chromium). Because it looks, acts, and moves exactly like a normal human citizen using a real browser, the guards let you walk right through the front door. Once inside, you wait for the manual to be placed on the table, grab it, and run back to your hideout to let your Master Translator (BeautifulSoup) read it.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"Modern web scraping requires bypassing advanced bot-mitigation services (like Cloudflare or DataDome) that easily fingerprint and block standard HTTP clients like `requests`. To solve this, we use Playwright to launch a headless Chromium instance. Because Playwright executes a full browser engine, it naturally passes TLS fingerprinting, JS challenges, and rendering checks. Furthermore, Playwright allows us to await network idle states, ensuring dynamically loaded JavaScript content is fully injected into the DOM before we extract the HTML payload for parsing."
+
+### 3. The 6 Essential Methods (In Exact Order)
+Every time you use Playwright in your career, you will use these exact 6 methods in this exact sequence (as seen in our `craigslist.py` file):
+
+| Step | Method | Explanation | Example from `craigslist.py` |
+|---|---|---|---|
+| **1** | `p.chromium.launch()` | (The Engine) Starts the Chromium browser in the background. We use `headless=True` so it's invisible and saves computer RAM. | `browser = p.chromium.launch(headless=True)` |
+| **2** | `.new_page()` | (The Tab) Opens a fresh, blank tab inside the browser. | `page = browser.new_page()` |
+| **3** | `.goto(url)` | (The Navigation) Types the URL into the address bar and hits Enter. | `page.goto(url)` |
+| **4** | `.wait_for_load_state()` | (The Wait) **Crucial!** Tells Python: "Wait until the website's network goes completely silent." This ensures JavaScript finishes loading prices and images. | `page.wait_for_load_state("networkidle")` |
+| **5** | `.content()` | (The Extraction) Takes the entire visible website and turns it into one giant raw HTML string so BeautifulSoup can read it. | `html_payload = page.content()` |
+| **6** | `.close()` | (The Cleanup) Manually kills the browser process so it doesn't drain your laptop's battery or memory. | `browser.close()` |
+
+### 4. Code Example
+```python
+from playwright.sync_api import sync_playwright
+from bs4 import BeautifulSoup
+
+with sync_playwright() as p:
+    # 1. The Disguise
+    browser = p.chromium.launch(headless=True)
+    page = browser.new_page()
+    
+    # 2. The Infiltration
+    page.goto("https://vancouver.craigslist.org/search/apa")
+    page.wait_for_load_state("networkidle") # Wait for JS to finish!
+    
+    # 3. The Theft
+    html_payload = page.content()
+    browser.close()
+
+# Now hand the manual over to the translator!
+soup = BeautifulSoup(html_payload, "html.parser")
+```
+
+---
+
+## Concept 15: Deeply Understanding the URL Builder & Syntax
+
+### 1. `sync` vs `async` in Playwright
+Playwright comes in two versions:
+* **Sync (Synchronous):** Python executes code line-by-line. It says, *"Wait for the browser to finish opening before moving to the next line of code."* 
+* **Async (Asynchronous):** Python tries to multitask. It says, *"Start opening the browser, but while it's opening, immediately jump to the next line of code and keep working."*
+
+**When to use which?**
+* Use **Sync** when you are writing simple, step-by-step scripts where Phase B (Extracting) physically cannot happen until Phase A (Loading) is 100% finished. (This is what we use 90% of the time).
+* Use **Async** only when you are building massive web apps (like a FastApi server) where your server needs to handle 500 different users at the exact same time without freezing.
+
+### 2. `urllib.parse`
+This is a built-in Python tool used to glue variables into a web URL perfectly.
+If you have a Python dictionary like this: `{"min_price": 1000, "bedrooms": 2}`
+The `urllib.parse.urlencode()` function instantly translates that dictionary into the universal language of the internet: `min_price=1000&bedrooms=2`.
+We use an f-string `f"{base_url}?{query_string}"` to glue that translated string onto the end of the base Craigslist address!
+
+### 3. The `with` Statement & `as`
+In Python, `with` is a **Context Manager**. It is used whenever you have to "open" and "close" something dangerous or heavy (like a file, a database connection, or a massive web browser).
+* **The Problem:** If you open a heavy vault door (or a web browser) and your code crashes while you are inside, the door stays open forever causing a memory leak on your computer.
+* **The Solution:** The `with` statement is a safety net. It guarantees that the moment Python finishes running the indented code block underneath it (or even if it crashes!), Python will automatically slam the door shut and clean up the memory.
+* **What is `as`?** `as` simply gives the opened tool a nickname. 
+  Example: `with sync_playwright() as p:` means *"Start the heavy Playwright engine safely, and nickname it `p` so I can quickly refer to it on the next line."*
+
+---
+
+## Concept 16: Saving Data to Disk (OS & JSON)
+When you want to take data out of Python's temporary memory and save it permanently to your hard drive, we use two built-in Python tools: `os` and `json`.
+
+### 1. The `os` library (Operating System)
+This tool lets you give commands directly to your computer (Mac/Windows).
+* `os.makedirs("data")`: Tells your computer to create a new folder named "data".
+* `exist_ok=True`: A safety net! Tells your computer: *"If this folder already exists from yesterday, don't crash. Just ignore this command and use the existing folder."*
+
+### 2. Saving the File (`open` & `json.dump`)
+```python
+with open("data/raw_listings.json", "w") as f:
+    json.dump(raw_results, f, indent=2)
+```
+* **`open(..., "w")`**: Creates a new file. The `"w"` stands for **Write Mode** (which means "Overwrite anything that was previously inside this file with my new data"). 
+* **`json.dump(...)`**: JSON is the universal internet format for dictionaries. `.dump()` takes your Python dictionaries (`raw_results`) and literally dumps them into your open file (`f`).
+* **`indent=2`**: Makes the file pretty! Instead of saving everything on one giant unreadable line, it adds line breaks and 2 spaces of indentation so human eyes can read it.
+
+---
+
+## Concept 17: Data Normalization & Canonical Schemas
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you have three friends bringing you LEGO blocks, but one brings them in a bag, one in a box, and one just dumps them on the floor. If you try to build a castle immediately, you'll be disorganized and frustrated. 
+**Data Normalization** is like building a "sorting machine" at the front door. No matter how messy the blocks arrive, the machine cleans them, organizes them, and hands you perfect, identical blocks. In our code, the normalizer takes messy data from different websites (like Craigslist or Kijiji) and perfectly fits it into our strict `Listing` schema before we save it.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"To ensure downstream systems (like our database and LLM pipelines) remain decoupled from external volatility, we implement a data normalization layer. Instead of leaking raw scraper output and data-cleaning logic throughout the codebase, the normalizer acts as a strict boundary. It ingests messy, heterogeneous JSON dicts, aggressively cleans the fields, drops invalid records, and casts them into a canonical Pydantic schema. This guarantees that all internal components operate on predictable, validated data structures."
+
+### 3. The Architecture Relationship (Models vs. Scraper vs. Normalizer)
+Think of the pipeline like a factory:
+1. **The Blueprint (`models.py`)**: Defines the exact shape of the final product (our Canonical Schema). It dictates what data is required and what is optional.
+2. **The Harvester (`scraper.py`)**: Goes into the wild (the internet) and blindly gathers raw materials (HTML). It doesn't clean or think; it just collects raw text.
+3. **The Factory Floor (`normalizer.py`)**: Sits in the middle. It takes the messy raw materials from the Harvester, processes them through a strict 4-step framework, and ensures the final product perfectly matches the Blueprint before it goes to the database.
+
+### 4. The 4-Step Normalizer Framework
+When building a normalizer function, we follow an industry-standard 4-step process:
+1. **Guard Clauses (Fail Fast)**: Check the raw data for the absolute most critical fields (like `id` or `price`). If they are missing, immediately throw the data in the trash (`return None`) to prevent crashes downstream.
+2. **Extraction & Cleaning**: Pull the useful strings out of the messy dictionary. Perform basic text manipulation, like stripping `$` and `,` from a price string so it can be converted to an integer.
+3. **Imputation (Defaults)**: For missing data that isn't critical (like a missing description), invent a safe default (e.g., `"No description provided"`) or set it to `None` so the Pydantic blueprint is satisfied.
+4. **Instantiation**: Take all the perfectly cleaned variables and plug them into the final Pydantic object (e.g., `Listing(price=2500...)`) and return it.
+
+### 5. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+|---|---|
+| What exactly is a "Canonical Schema"? | It's just the "agreed-upon standard" for your specific application. No matter how messy the internet is, your codebase only allows data that perfectly matches your canonical schema (which we define in `models.py` as our `Listing` object). |
+| Why do we clean data in a normalizer instead of the scraper? | **Separation of Concerns.** The scraper's only job should be grabbing raw HTML from the internet (which is fragile). The normalizer's only job is cleaning data. If you separate them, you can write unit tests for the normalizer without needing an active internet connection. |
+| Why don't we just scrape the bedrooms and city right now? | **The "AI Sandwich" Architecture.** We use fast, free Python code to scrape the *easy* stuff (like price and title). We leave the *hard, messy* stuff (like reading a paragraph to find the bedrooms) for the AI. Today we build the concrete database foundation; tomorrow we invite the AI (Gemini) to read the descriptions and fill in the missing bedrooms and cities for us! |
+---
+
+## Concept 18: sqlite-utils (Database Management)
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you have a giant filing cabinet where you want to store index cards of all the rental apartments you find. Usually, you'd have to build the drawers yourself, write labels, and check every single card one by one to make sure you don't put the same apartment in twice. That's what using standard Python `sqlite3` is like.
+`sqlite-utils` is like hiring a magical filing assistant. You just hand them a stack of index cards, and they automatically build the drawers, figure out the labels, and if they see a card for an apartment they already filed, they just update the old card with the new price instead of making a duplicate.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"To manage persistent storage without the overhead of a full ORM like SQLAlchemy, we utilize `sqlite-utils`. It is an opinionated, high-level abstraction over Python's built-in `sqlite3` module designed for rapid data engineering. It automatically handles schema inference, table creation, and migrations dynamically based on the shape of the injected Python dictionaries. Crucially, it provides optimized `.upsert()` and `.insert_all()` methods, which drastically reduce boilerplate SQL while safely handling deduplication and batch ingestion pipelines."
+
+### 3. Code & Commands
+| Method | What it does | Example |
+|---|---|---|
+| `.upsert()` | (Update or Insert) Looks at the Primary Key. If the ID exists, it updates the record. If not, it inserts a new one. | `db["listings"].upsert(data_dict, pk="id")` |
+| `.insert_all()` | Inserts a large list of dictionaries in one highly optimized batch chunk. | `db["listings"].insert_all(list_of_dicts)` |
+| `.rows` | A generator that returns every row in the table as a clean Python dictionary instead of an unlabelled tuple. | `all_listings = list(db["listings"].rows)` |
+| `.execute()` | Runs raw SQL commands when you need specific configurations not covered by the standard methods. | `db.execute("PRAGMA journal_mode = WAL;")` |
+
+### 4. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+|---|---|
+| What does WAL mode do? | WAL stands for Write-Ahead Logging. It's a setting in SQLite that lets multiple processes read and write to the database at the exact same time without locking each other out. |
+| Why use this instead of an ORM like SQLAlchemy? | ORMs require you to define rigid table classes upfront. `sqlite-utils` infers the schema directly from your dictionaries, making it much faster for data scraping and prototyping. |
+
+---
+
+## Concept 19: WAL Mode (Write-Ahead Logging)
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine a librarian updating an encyclopedia. Normally, they have to lock the library so nobody reads a half-written page (this blocks everyone!).
+In WAL mode, the librarian writes the update on a "sticky note" and slaps it on the front cover. Everyone can still read the library book at the same time. If someone needs the updated page, they read the sticky note. Later, when the library is empty, the librarian copies all the sticky notes into the real book.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"By default, SQLite uses a Rollback Journal which locks the entire database file during write operations, preventing concurrent reads. We execute `PRAGMA journal_mode = WAL;` to enable Write-Ahead Logging. In WAL mode, writes are appended to a separate `-wal` file instead of overwriting the original database file. This allows simultaneous readers and writers (readers do not block writers, and vice versa), drastically improving concurrency for applications that scrape and query data asynchronously."
+
+### 3. Code & Commands
+| Command / Code | What it does |
+|---|---|
+| `db.execute("PRAGMA journal_mode = WAL;")` | Turns on WAL mode permanently for this SQLite database. |
+
+### 4. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+|---|---|
+| When should I NOT use WAL mode? | Do not use it if your database is on a shared network drive (NFS), a read-only filesystem (like a CD), or tiny IoT devices with extremely limited disk space (because the WAL file can temporarily grow large). |
+| Does a SELECT query miss the new data? | No! SQLite seamlessly merges the main database and the sticky notes (WAL file) in milliseconds. It looks like one perfect, updated database to your Python code. |
+
+---
+
+## Concept 20: SQLite vs. PostgreSQL
+
+### 1. Explain Like I'm 5 (ELI5)
+* **SQLite** is like keeping a diary in your backpack. It goes wherever you go, it's just one book, and it requires zero setup. Perfect for just you.
+* **PostgreSQL** is like building a massive public library with security guards, ID cards, and huge filing systems. It takes hours to set up and requires a dedicated building (server), but it can handle thousands of people reading books at the exact same time.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"PostgreSQL is a heavy, client-server RDBMS designed for high-concurrency, distributed environments. It requires a dedicated daemon, network configuration, and user credential management. SQLite is a serverless, embedded C library where the entire database is a single disk file. Because it operates within the same process as the application and requires no network stack, SQLite actually outperforms PostgreSQL for simple local workloads and is ideal for edge computing, local agents, and rapid prototyping."
+
+### 3. Key Differences
+| Feature | SQLite | PostgreSQL |
+|---|---|---|
+| **Setup Required** | None (It's just a `.db` file on your laptop). | High (Requires installing services, configuring ports, creating users). |
+| **Speed** | Blazing fast for local apps (no network overhead). | Very fast, but has network overhead. |
+| **Concurrency** | Good (with WAL mode), but meant for one main app. | Incredible (handles thousands of web servers at once). |
+
+### 4. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+|---|---|
+| Why does everyone talk about PostgreSQL if SQLite is easier? | Because most tutorials are teaching you how to build massive websites like Twitter or Airbnb, which require PostgreSQL. For single-user AI agents or local scripts, SQLite is the professional choice. |
+
+---
+
+## Concept 21: PyTest & Unit Testing
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you built a LEGO car. Before you show it to your friends, you want to test it. 
+First, you roll it on a flat table (The Happy Path). Then, you roll it over a book to see if the wheels fall off (The Edge Case Path). Finally, you take the wheels off and see if it still rolls (The Broken Path). 
+`pytest` is a robot that automatically tests your LEGO car thousands of times a second to make sure you didn't accidentally break anything when you added a new spoiler. You just write down rules using the word `assert` (which means "I promise this is true"), and if the rule breaks, the robot flashes a red light.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"To ensure codebase reliability and prevent regressions, we utilize `pytest` for unit testing. Unlike the older, class-based `unittest` library, `pytest` embraces functional programming, utilizing Python's built-in `assert` statement for validations. It features auto-discovery, meaning any file prefixed with `test_` and any function prefixed with `test_` is automatically loaded into the test suite. We prioritize testing boundary conditions, unhappy paths, and edge cases to validate our data transformation layer (the normalizer) in isolation from external I/O."
+
+### 3. Code & Commands
+| Command / Code | What it does |
+|---|---|
+| `pytest tests/` | Runs all tests inside the `tests/` directory. |
+| `def test_something():` | Any function starting with `test_` will be automatically found and run by PyTest. |
+| `assert result == 4` | The core keyword. It tells PyTest: "If this statement is False, immediately fail the test and print a red error." |
+
+### 4. What Should We Test? (The 3 Paths)
+When writing a unit test for a function, you must test three scenarios:
+1. **The Happy Path:** Give it perfect data. Does it return the exact right answer?
+2. **The Weird Path (Edge Cases):** Give it weird but acceptable data (like a string `"$2,500"` instead of an integer `2500`). Does it successfully clean it up and handle it?
+3. **The Broken Path:** Give it completely broken data (like missing a title). Does it safely return `None` or an Error, or does it crash the whole program?
+
+### 5. What Makes a "Bad" Test?
+* **The Tautology Test:** Testing something obvious that doesn't actually test your logic (e.g., `assert 1 + 1 == 2` or `assert type("hello") == str`).
+* **Fragile Tests (Testing the external world):** A unit test should never ping the live Craigslist website. If your internet goes down, the test fails, but your code isn't actually broken! Unit tests should use fake, hardcoded dictionary data.
+* **Testing Implementation instead of Behavior:** A good test checks *what* the function outputs, not *how* it got there. If you change a `for` loop to a `while` loop, the test should still pass.
+
+---
+
+## Concept 22: Pydantic v2 Validators
+
+### 1. Explain Like I'm 5 (ELI5)
+Usually, Pydantic is just a security guard making sure data is the right type (e.g., "Is this a number?"). 
+A **Validator** gives Pydantic extra brain power to run custom rules. For example, you can tell the security guard: "Make sure it's a number, but ALSO make sure it's not a negative number."
+You can also use a "Before Validator" to clean data before Pydantic checks it. It's like having the security guard automatically peel the wrapper off a candy bar before checking if it's chocolate.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"Pydantic v2 introduces powerful `@field_validator` decorators to embed custom validation logic directly into data schemas. By default, validators run in `mode='after'`, executing logical assertions (like bounds checking) only after Pydantic has successfully cast the data to the correct type. Alternatively, setting `mode='before'` allows the validator to intercept the raw data payload prior to type coercion, making it an excellent localized tool for string manipulation or basic data normalization before instantiation."
+
+### 3. Code & Commands
+| Command / Code | What it does |
+|---|---|
+| `@field_validator('price')` | A decorator that automatically runs the function underneath it every time the `price` field is set. |
+| `mode='after'` (Default) | Runs *after* Pydantic successfully checks the data type. Used for logical checks (e.g., ensuring a price is positive). |
+| `mode='before'` | Runs *before* Pydantic checks the data type. Used for data cleaning (e.g., stripping `$` from a string so Pydantic can safely turn it into an `int`). |
+
+### 4. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+|---|---|
+| If a validator can clean data, why do we use `normalizer.py`? | Validators are great for simple cleaning (like capitalizing a string). But if you have complex logic (like parsing a URL to find a neighborhood), putting it in the validator makes your `models.py` file 500 lines long and unreadable. `normalizer.py` keeps the messy factory floor separate from the clean blueprint. |
+

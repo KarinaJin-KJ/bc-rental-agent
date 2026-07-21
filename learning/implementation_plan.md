@@ -10,7 +10,6 @@
 
 A **Rental Research Agent** — an LLM-powered system that takes a user's natural-language rental preferences, scrapes/collects listings, screens them against custom criteria, verifies key claims with external data, and returns an auditable shortlist with tier labels and source traces.
 
-**Reference inspiration:** [luochuankai-JHU/rental-research-agent](https://github.com/luochuankai-JHU/rental-research-agent) — an OpenClaw-based agent that saved its author $2,400/year on Vancouver rent. The core implementation is closed-source, so you're building your own from the ground up.
 
 **Your competitive angle (3 powerful differentiators):**
 - **Web UI** — The reference project is CLI-only. A beautiful, real-time research dashboard makes this usable by non-technical renters.
