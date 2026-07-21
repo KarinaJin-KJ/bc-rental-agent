@@ -129,7 +129,7 @@ Run `python main.py`, ask for a 2-bedroom under $3000, and check `data/raw_listi
 ---
 
 ## ✅ Day 3 Success Criteria
-- [ ] `src/scraper/craigslist.py` is written.
-- [ ] You understand why Playwright is the 2026 standard for scraping over `httpx`.
-- [ ] `main.py` successfully calls the scraper and generates a `data/raw_listings.json` file.
-- [ ] `LEARNINGS.md` and `Concepts_Journal.md` are updated.
+- [x] `src/scrapers/craigslist.py` is written.
+- [x] You understand why Playwright is the 2026 standard for scraping over `httpx`.
+- [x] `main.py` successfully calls the scraper and generates a `data/raw_listings.json` file.
+- [x] `LEARNINGS.md` and `Concepts_Journal.md` are updated.
