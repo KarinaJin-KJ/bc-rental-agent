@@ -57,5 +57,30 @@ def main():
     print(f"  Saved: {stats['saved']} new | Updated: {stats['updated']} existing")
     print(f"  Total in DB: {get_listing_count()}")
 
+    # 6. Run the screening funnel (Day 5)
+    from src.screener import run_screening_funnel
+
+    print("\nRunning screening funnel...")
+    candidates = run_screening_funnel(reqs)
+
+    print(f"\nTop candidates: ")
+    for c in candidates:
+        print(f"  [{c.get('price', 0)}] {c.get('title', 'No Title')} ({c.get('url', 'No URL')})")
+
+    #7. Run the research agent on the first candidate
+    from src.agent import run_research_agent
+    
+    print("\n Run the research on the first candidate...")
+    if candidates:
+        first_candidate = candidates[0]
+        report = run_research_agent(first_candidate)
+        print("\n=== RESEARCH REPORT ===")
+        print(report)
+    else:
+        print("\n No candidates passed the screener. Skipping AI Research.")
+
+
+
+
 if __name__ == "__main__":
     main()

@@ -549,3 +549,91 @@ You can also use a "Before Validator" to clean data before Pydantic checks it. I
 |---|---|
 | If a validator can clean data, why do we use `normalizer.py`? | Validators are great for simple cleaning (like capitalizing a string). But if you have complex logic (like parsing a URL to find a neighborhood), putting it in the validator makes your `models.py` file 500 lines long and unreadable. `normalizer.py` keeps the messy factory floor separate from the clean blueprint. |
 
+---
+
+## Concept 23: Good Tool Design in LLMs (Narrow, Idempotent, Well-Documented)
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you are the Head Chef (the LLM Agent), and you have a little robot helper in the kitchen (the Tool).
+**What makes a GOOD robot helper?**
+* **Narrow (Does ONE thing):** You have a robot that only chops onions. When you give it an onion, it chops it perfectly. (A *bad* robot tries to chop onions, boil pasta, and fry an egg all at once, gets confused, and burns the kitchen down).
+* **Idempotent (Always the same result):** If you tell the robot to "turn the oven to 350 degrees," it turns it to 350. If you accidentally tell it to "turn the oven to 350 degrees" *five times in a row*, the oven stays safely at 350. Doing the action once is exactly the same as doing it ten times.
+* **Well-documented (Clear instructions):** The robot has a giant label on its forehead that says: "USE ME TO CHOP ONIONS. DO NOT GIVE ME TOMATOES." Because the label is clear, the Head Chef never makes a mistake assigning it a task.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"In agentic architecture, tools are the interfaces between a non-deterministic LLM and deterministic external systems. A robust tool must adhere to three principles: First, it must be **narrow** (Single Responsibility Principle), executing exactly one operation and returning a predictable data structure. Second, it must be **idempotent**, meaning subsequent identical executions produce the same state and have no unintended side effects, rendering it safe for the LLM to autonomously retry upon failure. Finally, it must be **well-documented** via its schema description, as this docstring is injected directly into the LLM's system prompt to govern its tool-routing decisions."
+
+### 3. Code & Best Practices
+| Principle | What it means | Example |
+|---|---|---|
+| **Narrow** | Does exactly one specific thing. | `get_walk_time_to_station(address, station_name)` |
+| **Idempotent** | Safe to call multiple times without side effects. | `get_walking_time(...)` (Safe) vs. `charge_credit_card(...)` (Unsafe to loop) |
+| **Well-Documented** | Detailed description provided to the LLM. | `"Call this FIRST to get the walking time in minutes from a listing to a SkyTrain station."` |
+
+### 4. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+|---|---|
+| How does the LLM know when to use the tool? | It literally reads the `description` string you provide in the tool schema! If your description is vague, the AI will guess incorrectly. The description acts as a mini system-prompt for that specific tool. |
+| What does "idempotent" mean in simple terms? | It just means "safe to press the button multiple times without breaking things." If the AI gets confused and calls the tool 5 times in a row, the app shouldn't crash or cause damage. |
+
+---
+
+## Concept 24: Tenacity, Exponential Backoff, and Jitter
+
+### 1. Explain Like I'm 5 (ELI5)
+**The Problem:** Imagine you are calling your friend on the phone, but the cell tower is busy. If you get a busy signal and immediately hang up, throw your phone in the trash, and cry... that's how normal Python code reacts to an internet error. It crashes.
+**The Solution (Tenacity):** Tenacity is a robot that holds your phone. If it gets a busy signal, it says, "Don't panic, let's try again."
+
+**The Terms:**
+* **`@retry`**: This is the robot. You stick this label on top of your function, and it promises to retry if things break.
+* **`stop_after_attempt`**: The robot needs limits. If your friend's phone is actually broken, you don't want the robot dialing forever. You tell it: "Stop after 3 attempts."
+* **Backoff**: If you call and it's busy, waiting 1 second and calling again immediately probably won't work (the tower is still busy). So, you "back off." You wait 1 second, then 2 seconds, then 4 seconds, then 8 seconds. You give the tower time to recover!
+* **Jitter (Randomness)**: Imagine 1,000 people are calling the busy tower. If everyone waits *exactly* 2 seconds and calls again, the tower will crash again! "Jitter" means everyone waits a *random* amount of time (like 2.1 seconds, 2.7 seconds). This spreads the traffic out so there is no traffic jam. 
+
+### 2. Professional Explanation (For a Senior Engineer)
+"Tenacity is a general-purpose retrying library for Python, primarily used to handle transient network failures or API rate limits. By decorating I/O-bound functions with `@retry`, we implement graceful degradation. Rather than using a static sleep interval, we use `wait_random_exponential` which combines exponential backoff (doubling the wait time to allow the remote server to shed load) with random jitter. Jitter is a critical distributed systems concept that desynchronizes client retry attempts, preventing the 'Thundering Herd' problem where a recovering server is immediately DDOS'd by perfectly synchronized clients retrying at the exact same millisecond."
+
+### 3. Code & Commands
+| Tool | What it does | Example |
+|---|---|---|
+| `@retry` | The decorator that intercepts exceptions and loops the function instead of crashing. | `@retry(...)` |
+| `stop_after_attempt` | The abort condition. Prevents infinite loops. | `stop=stop_after_attempt(3)` |
+| `wait_random_exponential` | The wait strategy combining backoff (1s, 2s, 4s) with random jitter. | `wait=wait_random_exponential(multiplier=1, max=60)` |
+
+### 4. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+|---|---|
+| Why do we need Tenacity? | Because the internet is flaky. Google Maps API might randomly drop a connection for 0.5 seconds. We shouldn't crash a 500-listing scraping job just because one network packet got lost. |
+| What is the "Thundering Herd" problem? | It's when a server crashes, comes back online, and immediately crashes again because 10,000 clients all retried their failed requests at the *exact same second*. Jitter (randomness) solves this. |
+
+---
+
+## Concept 25: Tool Descriptions as System Prompts (Function Calling Routing)
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you have three friends helping you build a house: an Electrician, a Plumber, and a Carpenter. You (the LLM) don't know how to build a house yourself, so you have to assign tasks to your friends.
+How do you know who to call when a pipe bursts? You look at the business card (the `description` field) taped to their forehead.
+* If the Plumber's card says: *"I fix things,"* you might accidentally call the Plumber to fix a broken electrical wire.
+* If the Plumber's card says: *"I strictly fix water pipes and leaks. DO NOT call me for electricity,"* you will always make the right choice.
+In an LLM, the `description` is the business card. The AI reads it literally to decide who to hire for the current job.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"In ReAct (Reasoning and Acting) agent architectures, the LLM does not execute code; it acts as a semantic router. When we provide a list of available tools (functions) to the model, the Gemini API converts our Python docstrings or schema descriptions into a JSON payload. The LLM processes these descriptions as explicit semantic instructions—essentially injecting them into its system prompt. Therefore, a tool's description must definitively outline its boundaries, optimal use cases, and negative constraints (when *not* to use it) to prevent the LLM from hallucinating parameters or misrouting a user's intent."
+
+### 3. Code & Best Practices (Anatomy of a Perfect Description)
+A perfect tool description has three parts:
+1. **The Action:** What it does.
+2. **The Output:** What it returns.
+3. **The Boundary:** When NOT to use it.
+
+| Bad Description | Perfect Description | Why it's better |
+|---|---|---|
+| `"Calculates walk time to the station."` | `"Call this FIRST to get walking time in minutes from a listing to a SkyTrain. Returns an integer. Do NOT use this for generic web searches."` | It tells the AI priority ("FIRST"), format ("integer"), and negative constraints ("Do NOT"). |
+| `"Searches the web."` | `"Use Tavily to search the public web for news about building reputations, bedbugs, or strata disputes. Requires a specific address."` | It gives the AI specific triggers ("reputations", "bedbugs") so it knows exactly when this tool is useful. |
+
+### 4. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+|---|---|
+| Do I need to write `if/else` code to make the LLM pick the right tool? | No! You don't write `if user_wants_distance: call_map()`. You just pass the tools to the LLM, and the LLM's neural network reads your English descriptions to make the choice entirely on its own. |
+| What if the LLM keeps picking the wrong tool? | Your Python code isn't broken; your English is. You need to update the tool's `description` field to be more specific, or add a negative constraint like "Do not use this for X". |
+
