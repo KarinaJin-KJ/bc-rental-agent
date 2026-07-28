@@ -59,7 +59,7 @@ def get_walking_time(listing_address: str, station_name: str) -> dict:
 
     try:
         # --- The Execution ---
-        result = gmaps.distance_matrix(
+        result = gmaps.distance_matrix( # type: ignore
             origins=[listing_address],
             destinations=[station_address],
             mode="walking",
@@ -71,11 +71,11 @@ def get_walking_time(listing_address: str, station_name: str) -> dict:
         
         if element["status"] == "OK":
             seconds = element["duration"]["value"]
-            return {"status": "ok", "walk_minutes": int(seconds / 60)}
+            return {"status": "ok", "walk_minutes": int(seconds / 60), "station": station_name, "address": listing_address}
         elif element["status"] == "NOT_FOUND":
-            return {"status": "address_too_vague", "walk_minutes": None}
+            return {"status": "address_too_vague", "walk_minutes": None, "station": station_name}
         else:
-            return {"status": "api_error", "message": element.get("status")}
+            return {"status": "api_error", "message": element.get("status"), "station": station_name}
             
     except Exception as e:
         # If it truly fails, return a clean error to the LLM so it knows what happened!

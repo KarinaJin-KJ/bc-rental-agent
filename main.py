@@ -1,6 +1,23 @@
+from pydantic._internal import _schema_generation_shared
+from pydantic._internal import _schema_generation_shared
 import os
 from dotenv import load_dotenv
 load_dotenv()
+
+import logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s -- %(message)s",
+    #format: 2026-07-27 19:45:00,123 [INFO] src.evidence -- Evidence log saved: data/evidence/latest/cl_123.json
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler("data/agent.log"),
+        ]
+    )
+logger = logging.getLogger(__name__)
+
+
+
 
 def main():
     print("BC Rental Research Agent")
@@ -73,9 +90,15 @@ def main():
     print("\n Run the research on the first candidate...")
     if candidates:
         first_candidate = candidates[0]
-        report = run_research_agent(first_candidate)
-        print("\n=== RESEARCH REPORT ===")
-        print(report)
+        agent_result = run_research_agent(first_candidate, reqs)
+        final_report = agent_result["report"]
+        report_evidence = agent_result["evidence"]
+
+        print(f"\n=== RESEARCH REPORT ===")
+        print(final_report)
+
+        print(f"\nGathered {len(report_evidence)} pieces of evidence.")
+    
     else:
         print("\n No candidates passed the screener. Skipping AI Research.")
 

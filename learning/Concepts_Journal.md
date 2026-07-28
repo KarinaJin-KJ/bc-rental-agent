@@ -637,3 +637,61 @@ A perfect tool description has three parts:
 | Do I need to write `if/else` code to make the LLM pick the right tool? | No! You don't write `if user_wants_distance: call_map()`. You just pass the tools to the LLM, and the LLM's neural network reads your English descriptions to make the choice entirely on its own. |
 | What if the LLM keeps picking the wrong tool? | Your Python code isn't broken; your English is. You need to update the tool's `description` field to be more specific, or add a negative constraint like "Do not use this for X". |
 
+
+---
+
+## Concept 11: Graceful Degradation & Error Handling
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you are driving a car and suddenly your GPS breaks. 
+- **A Crash** is if the steering wheel locks up, the engine shuts off, and the car skids to a halt in the middle of the highway just because the GPS broke. That’s extremely dangerous.
+- **Graceful Degradation** is if the car keeps driving perfectly fine, but a little light on the dashboard turns on that says, "GPS unavailable, please use road signs." The car *degraded* (lost a feature), but it did so *gracefully* (you can still drive safely).
+
+### 2. Professional Explanation (For a Senior Engineer)
+"Graceful degradation is a system design principle where a localized failure—like a downstream API timeout or a missing data field—does not cascade and cause a fatal crash of the entire application. Instead, the system catches the exception, logs the error, and falls back to a safe default or a reduced-functionality state. In AI pipelines, this is critical because we rely heavily on external network calls to LLMs and third-party APIs which have inherent latency and unreliability."
+
+### 3. Code & Commands
+| Code Pattern | What it does |
+|---|---|
+| `try: / except Exception as e:` | The fundamental block that catches a failure instead of letting the program crash. |
+| `return {"status": "api_error"}` | Instead of crashing, the function returns a safe "failure object" that the rest of the code knows how to handle. |
+
+### 4. Confusion Log / Real Use Cases in Our Project
+| ❓ Scenario | 💡 How we gracefully handled it |
+|---|---|
+| **Day 4/5 Screener:** Gemini API fails to screen a listing due to timeout. | Instead of crashing the whole pipeline and losing all scraped listings, we catch the exception and default the listing to `soft_fail` (requires manual review). |
+| **Day 7 Maps Tool:** Google Maps API goes down or the address is too vague to calculate walking distance. | Instead of crashing the agent, the tool returns a message saying the API failed. The agent logs an `unavailable` confidence level and writes in the report that the distance could not be calculated. |
+
+---
+
+## Concept 12: Context Managers (`with`) & File Operations
+
+### 1. What problem does `with` solve?
+The `with` keyword in Python creates a **Context Manager**. It was invented to solve the problem of **guaranteed resource cleanup**. When you borrow a resource from the operating system (like opening a file or acquiring a thread lock), you must release it when you are done. If you open a file normally and your code crashes halfway through, the "close" command never runs, leaving the file locked, corrupted, or causing a memory leak. The `with` keyword solves this by creating a safe "bubble" of execution; it guarantees that the moment your code leaves the bubble—even due to a fatal crash—Python will automatically intercept the crash and release/close the resource for you.
+
+### 2. The `open()` function syntax
+When handling files in Python, the standard syntax is `with open("filepath.txt", "w") as f:`.
+- `open()` tells the operating system to find and open the file.
+- `"w"` stands for Write mode. (If the file doesn't exist, it creates it. If it does exist, it overwrites it). To read a file instead, you use `"r"`. 
+- `as f` assigns the open file to a temporary variable named `f` so you can interact with it (e.g., `f.write(...)`) while inside the safe `with` bubble.
+
+---
+
+## Concept 13: Python Logging
+
+### What problem does it solve?
+While beginners use `print()` to output information to the terminal, this is dangerous in production. `print()` vanishes as soon as the terminal closes, and it has no concept of severity. The built-in `logging` module solves this by acting as a persistent diary for your program. It automatically attaches timestamps and severity levels (like `INFO`, `WARNING`, `ERROR`) to every message, and it can save these messages permanently to a text file on your hard drive (e.g., `agent.log`) so you can investigate crashes that happen overnight.
+
+### How to use it
+To use logging, you import the built-in library and instantiate a logger at the top of your file. We use `__name__` so the log automatically records the exact name of the python file that generated the message (e.g., `src.evidence`).
+
+```python
+import logging
+logger = logging.getLogger(__name__)
+
+# Later in your code:
+logger.info("Successfully saved the evidence to the hard drive.")
+logger.error("The API crashed!")
+```
+
+Where do these logs go? By default, they just print to the terminal. But usually, in the main entry point of an application (like our `main.py`), an engineer configures a "File Handler" that intercepts these messages and saves them directly into a text file (like `data/agent.log`) on the hard drive.

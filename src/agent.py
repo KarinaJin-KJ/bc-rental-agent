@@ -1,8 +1,15 @@
 """
 File: src/agent.py
 Purpose: The Gemini 2.5 Pro Research Agent that uses tools to analyze listings.
+    1. Use goofogle map to calculate the walking distance
+    2. Use tavily to search for the rental building's reputation
+    3. Create Evidence objects and save to JSON
 """
 
+from src.models import Requirements
+from src.evidence import write_evidence_log
+from src.evidence import create_web_evidence
+from src.evidence import create_transit_evidence
 import os
 from google import genai
 from google.genai import types
@@ -48,13 +55,16 @@ AGENT_TOOLS = [get_walking_time, search_building_reputation]
 # ==============================================================================
 # 3. THE REACT LOOP 
 # ==============================================================================
-def run_research_agent(listing_data: dict) -> str:
+def run_research_agent(listing_data: dict, user_reqs: Requirements) -> dict:
     """
     Takes a single rental listing, lets the AI use tools to research it,
     and returns a final markdown report.
     """
     # instantiate the client 
     client = _get_gemini_client()
+
+    # Create an evidence log
+    evidence_log = []
     
     # Initialize the chat session with the System Prompt and Tools
     chat = client.chats.create(
@@ -81,7 +91,7 @@ def run_research_agent(listing_data: dict) -> str:
         
         # Step 2: Did the AI decide it needs to use a tool?
         if response.function_calls:
-            # The AI can ask for multiple tools at once, so we loop through them
+            # The angent can ask for multiple tools at once, so we loop through them
             tool_answers_to_send_back = []
             
             for tool_call in response.function_calls:
@@ -93,8 +103,13 @@ def run_research_agent(listing_data: dict) -> str:
                 # Step 3: Run the actual Python function the AI asked for
                 if tool_name == "get_walking_time":
                     tool_result = get_walking_time(**tool_args)
+                    walk_limit=user_reqs.max_walk_minutes
+                    evidence = create_transit_evidence(tool_result, listing_data["id"], walk_limit)
+                    evidence_log.append(evidence)
                 elif tool_name == "search_building_reputation":
                     tool_result = search_building_reputation(**tool_args)
+                    evidence = create_web_evidence(tool_result, listing_data["id"])
+                    evidence_log.append(evidence)
                 else:
                     tool_result = {"error": f"Unknown tool: {tool_name}"}
                 
@@ -110,9 +125,28 @@ def run_research_agent(listing_data: dict) -> str:
             current_message = tool_answers_to_send_back
             
         else:
+            """
+            This else block handles: 
+                1. absolutely no tools called or need in current listing. 
+                2. called tools in 1st iteration. It designed 5 interations. After 1st, message updated. No need tools for 2nd iteration. 
+                    so return the report and evidence in 2nd iteration.
+            """
+
             # Step 4: No tool calls! The AI has finished researching and wrote the final report.
             print("   [Done] Research complete.")
-            return response.text or "Error: Agent returned an empty response."
+
+            # Save evidence 
+            listing_id = listing_data.get("id", "unknown_id")
+            write_evidence_log(listing_id, evidence_log)
+
+
+            return {
+                "report": response.text or "Error: Agent returned an empty response.",
+                "evidence": evidence_log,
+            }
             
     # Step 5: If the loop hits 5 iterations and hasn't returned, we force it to stop
-    return "Error: Agent got stuck in a loop and failed to finish the research."
+    return {
+        "report": "Error: Agent got stuck in a loop and failed to finish the research.",
+        "evidence": evidence_log,
+    }

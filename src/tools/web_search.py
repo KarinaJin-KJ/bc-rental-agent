@@ -29,7 +29,7 @@ def _get_tavily_client() -> TavilyClient:
     stop=stop_after_attempt(3),
 )
 # 1. (T) TYPE HINTS: Strict inputs and outputs
-def search_building_reputation(building_address: str) -> str:
+def search_building_reputation(building_address: str) -> dict:
     # 2. (D) DOCSTRING: The perfect description for the LLM
     """
     Search the web for building reputation, bedbugs, noise complaints, or strata issues.
@@ -47,12 +47,12 @@ def search_building_reputation(building_address: str) -> str:
     """
     # Defensive programming: if the LLM gets confused and passes a bad address
     if not building_address or "not provided" in building_address.lower():
-        return "No specific address provided. Cannot search reputation."
+        return {"status": "address_too_vague", "message": "No specific address provided. Cannot search reputation."}
 
     client = _get_tavily_client()
     
     #  construct a highly targeted search query to help Tavily find exactly what i want
-    query = f"{building_address} Vancouver apartment building reviews bedbugs noise construction strata issues problems"
+    query = f"{building_address} Vancouver apartment building reviews, including bedbugs, noise construction, strata issues, and other problems"
     
     try:
         # --- The Execution ---
@@ -68,16 +68,33 @@ def search_building_reputation(building_address: str) -> str:
         # 4. (C) CLEAN RETURN
         # Tavily's API is very clean. If it generated an answer, we return it directly!
         if response.get("answer"):
-            return response["answer"]
+            return {
+                "status":"ok",
+                "summary": response["answer"],
+                "sources": [r.get("url") for r in response.get("results", [])]
+            }
         else:
             # Fallback if there is no AI answer: just return the snippets of the top sites
             snippets = []
             for result in response.get("results", []):
                 website_preview = result.get("content", "")
                 snippets.append(website_preview)
-
-            return "\n".join(snippets) if snippets else "No reputation data found on the web."
+            if snippets:
+                return {
+                    "status":"ok",
+                    "summary": "\n".join(snippets),
+                    "sources": [r.get("url") for r in response.get("results", [])]
+                }
+            else:
+                return {
+                    "status": "no_results", 
+                    "summary": "No reputation data found."
+                }
             
     except Exception as e:
         # Graceful degradation: don't crash, just tell the LLM the search failed.
-        return f"Web search failed: {str(e)}"
+        return {
+            "status": "api_error",
+            "summary": f"Web search failed: {str(e)}",
+            "sources": []
+        }
