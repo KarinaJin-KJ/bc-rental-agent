@@ -640,7 +640,7 @@ A perfect tool description has three parts:
 
 ---
 
-## Concept 11: Graceful Degradation & Error Handling
+## Concept 26: Graceful Degradation & Error Handling
 
 ### 1. Explain Like I'm 5 (ELI5)
 Imagine you are driving a car and suddenly your GPS breaks. 
@@ -664,7 +664,7 @@ Imagine you are driving a car and suddenly your GPS breaks.
 
 ---
 
-## Concept 12: Context Managers (`with`) & File Operations
+## Concept 27: Context Managers (`with`) & File Operations
 
 ### 1. What problem does `with` solve?
 The `with` keyword in Python creates a **Context Manager**. It was invented to solve the problem of **guaranteed resource cleanup**. When you borrow a resource from the operating system (like opening a file or acquiring a thread lock), you must release it when you are done. If you open a file normally and your code crashes halfway through, the "close" command never runs, leaving the file locked, corrupted, or causing a memory leak. The `with` keyword solves this by creating a safe "bubble" of execution; it guarantees that the moment your code leaves the bubble—even due to a fatal crash—Python will automatically intercept the crash and release/close the resource for you.
@@ -677,7 +677,7 @@ When handling files in Python, the standard syntax is `with open("filepath.txt",
 
 ---
 
-## Concept 13: Python Logging
+## Concept 28: Python Logging
 
 ### What problem does it solve?
 While beginners use `print()` to output information to the terminal, this is dangerous in production. `print()` vanishes as soon as the terminal closes, and it has no concept of severity. The built-in `logging` module solves this by acting as a persistent diary for your program. It automatically attaches timestamps and severity levels (like `INFO`, `WARNING`, `ERROR`) to every message, and it can save these messages permanently to a text file on your hard drive (e.g., `agent.log`) so you can investigate crashes that happen overnight.
@@ -695,3 +695,202 @@ logger.error("The API crashed!")
 ```
 
 Where do these logs go? By default, they just print to the terminal. But usually, in the main entry point of an application (like our `main.py`), an engineer configures a "File Handler" that intercepts these messages and saves them directly into a text file (like `data/agent.log`) on the hard drive.
+
+---
+
+## Concept 29: Jinja2 Templating Engine
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you are throwing a birthday party and need to send out 100 invitations. You could write 100 separate letters by hand, but that takes forever. Or, you could print 100 identical letters that say "Dear friend", but that's not very personal.
+
+Jinja2 is like a "Mad Libs" template. You write one master letter that says:
+*"Dear `{{ guest_name }}`, please come to my party!"*
+
+Then you hand Jinja2 your guest list. Jinja2 reads your template, fills in the blanks for every single person, and instantly hands you back 100 perfectly personalized letters. **It is a tool that takes a "Template" (the structure) and mixes it with "Data" (the blank spaces) to create a final document.**
+
+### 2. Professional Explanation (For a Senior Engineer)
+"Jinja2 is a templating engine for Python that facilitates the **Separation of Concerns**. Instead of tightly coupling presentation formatting (like Markdown or HTML) with business logic via complex string concatenations, Jinja2 allows engineers to define declarative templates. We inject dynamic data via context variables (`{{ variable }}`) and use control structures (`{% for %}`, `{% if %}`) to conditionally render layouts. This results in highly maintainable, testable, and injection-safe code, while allowing non-backend developers to safely modify presentation layers."
+
+### 3. Usage & Syntax
+| Syntax Element | Description & Example |
+|---|---|
+| **The "Print" Block**<br>`{{ variable }}` | Injects the value of a Python variable directly into the text. <br><br>**Example:** `{{ requirements.bedrooms }}`<br>*Effect:* Prints the integer `2`. |
+| **The "Logic" Block**<br>`{% logic %}` | Runs Python-like logic (loops, conditions) but doesn't print anything directly. <br><br>**Example (Loop):** <br>`{% for item in items %}`<br> `Item: {{ item }}`<br>`{% endfor %}`<br>*Effect:* Loops over a list and prints "Item: [item]" for each one. <br><br>**Example (If Statement):**<br>`{% if has_pets %}`<br>`Pets allowed.`<br>`{% endif %}`<br>*Effect:* Only prints "Pets allowed." if the boolean is True. |
+| **The "Filter"**<br>`\|` | Takes data on the left and transforms it using a command on the right before printing. <br><br>**Example (Upper Case):** `{{ "rejected" \| upper }}`<br>*Effect:* Prints `"REJECTED"`.<br><br>**Example (Join List):** `{{ ['bugs', 'noise'] \| join(', ') }}`<br>*Effect:* Takes a list and prints `"bugs, noise"`. |
+| **Magic Variables**<br>`loop.index` | Special variables provided by Jinja2. `loop.index` tracks the current iteration number of a loop (starting at 1). <br><br>**Example:** `{% for item in items %} {{ loop.index }}. {{ item }} {% endfor %}`<br>*Effect:* Prints a numbered list (1. item, 2. item...). |
+
+#### Real Use Case in Our Project
+We will use Jinja2 to dynamically generate a massive Markdown report. Our python code will fetch scraping results and LLM classifications, then pass them to a Jinja2 template which will loop over every candidate and format them cleanly for the user to read, saving the final product into the `reports/` folder.
+
+---
+
+## Concept 30: Retrieval-Augmented Generation (RAG)
+*Focus: Giving the AI a library to answer questions accurately without hallucinating.*
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you are taking a very hard open-book test. If you just try to guess all the answers from memory, you might get confused or make things up (hallucinate). But what if you were allowed to bring a magic librarian into the test with you? Every time you read a question, the librarian instantly runs to the library, finds the exact paragraph in the textbook that contains the answer, and hands you that page. Now, you just read the page and write down the perfect answer. 
+
+In this scenario, **you** are the AI (the language model), the **textbook** is your private data, and **RAG** is the magic librarian.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"RAG (Retrieval-Augmented Generation) is an architectural pattern that grounds a Large Language Model's outputs in external, authoritative data. Instead of relying on the model's parametric memory (internal weights) for knowledge, a RAG system dynamically retrieves relevant documents from a vector database at query time using semantic similarity (embeddings). These documents are injected into the LLM's context window. This allows the model to answer questions based on private or up-to-date information while significantly reducing hallucinations, all without requiring expensive model fine-tuning."
+
+### 3. Key Facts (The "Who, What, Why")
+* **Who invented it?** Researchers at **Facebook AI Research (FAIR)**. A team led by Patrick Lewis published the seminal paper titled *"Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks"* in 2020.
+* **What is it (Noun)?** It is an **architecture** or a **design pattern**. It's not a single algorithm or a product you can buy. It's a specific blueprint for connecting three distinct pieces of technology: an Embedding Model, a Vector Database (like ChromaDB), and an LLM.
+* **Why was it invented?** To solve three massive flaws with raw LLMs:
+  1. **Hallucinations:** When LLMs don't know an answer, they confidently make one up.
+  2. **Stale Knowledge:** An LLM's knowledge is frozen in time on the day it finished training.
+  3. **Private Data:** Models don't know your company's internal wiki or the exact BC Tenancy Act unless you connect them.
+
+### 4. How did people solve this before RAG?
+Before RAG became the standard, engineers tried two painful alternatives:
+1. **Fine-Tuning:** Engineers would spend tens of thousands of dollars on cloud GPUs to "retrain" a model on their company's documents. It took days, required ML experts, and the model *still* hallucinated. Plus, if a document was updated, you had to re-train the model all over again!
+2. **Prompt Stuffing:** Engineers would try to copy-paste an entire 100-page document into the prompt every single time a user asked a question. This used to instantly crash models (due to small context windows), and even today it is extremely slow, expensive, and models tend to ignore data hidden in the middle of massive prompts (the "lost in the middle" phenomenon).
+
+---
+
+## Concept 31: RAG Chunking Strategies
+*Focus: How to slice data so the AI can retrieve exactly what it needs.*
+
+### 1. Fixed-Size Chunking (The Lazy / Default Way)
+This strategy chops a massive document into fixed sizes (e.g., exactly 500 words or tokens per chunk). Because the slicing is completely blind to the actual sentences, we MUST implement an **overlap** (e.g., a 50-word overlap) so that if the knife accidentally cuts a sentence in half, the safety-net overlap catches the full thought in the next chunk. 
+* **Best Use Case:** When you are ingesting a massive pile of random, messy, unstructured documents (like PDFs, raw emails, or flat text files) and you don't have the time to write custom parsing logic for each file type. It's the "brute force" method.
+
+### 2. Semantic / Structural Chunking (The Smart Way)
+This strategy chops a document intelligently based on its logical boundaries (like hitting `split()` on every Markdown header, paragraph, or Legal Section). 
+Because we are slicing perfectly between complete thoughts, we **do not** usually need overlapping.
+* **Best Use Case:** Highly structured documents like Legal Acts, API Documentation, or structured Markdown files. For example, slicing the BC Tenancy Act by "Section" guarantees that every chunk contains exactly one complete legal rule, making it incredibly easy for the AI to retrieve and cite perfectly.
+
+### 3. The "Massive Section" Edge Case
+Even when using Structural Chunking, you might encounter a "Massive Section" (e.g., a legal section that is 3,000 words long). This causes two major issues:
+1. **Token Limits:** Embedding models max out at a certain size (like 2,048 tokens). If a chunk is larger than that, the end of the text is simply chopped off and ignored by the database.
+2. **Vector Blur:** If a single chunk talks about rent, pets, and evictions all at once, its mathematical vector becomes a blurry average of all three topics. It won't rank high in a specific search for "pets".
+
+**The Enterprise Solution:** In a production system, if you use Structural Chunking but hit a massive section, you implement a recursive sub-sectioning function. For example, if "Section 18" is too big, the code falls back to slicing it into "Section 18.1", "Section 18.2", etc. If the data has no sub-sections, you apply a hard character cap (e.g., capping the text at 2,000 characters) to protect the pipeline.
+
+---
+
+## Concept 32: `re` (Regular Expressions)
+*Focus: Advanced pattern matching and string manipulation.*
+
+### 1. What is it? (Definition)
+`re` is a built-in Python library for processing **Regular Expressions**. A Regular Expression (regex) is a sequence of characters that specifies a search pattern in text. It acts as a hyper-advanced "Find and Replace" engine.
+
+### 2. Where do we use it often?
+We use `re` in almost every Data Engineering or Web Scraping pipeline when we need to:
+1. **Clean messy text:** Stripping out weird invisible spaces or deleting raw HTML tags from a string.
+2. **Extract specific data:** Finding a 10-digit phone number, an email address, or a specific heading (like `"Section 13 — Standard terms"`) hidden inside a massive block of unformatted text.
+3. **Validate input:** Checking if a user typed a real email address before saving it to a database.
+
+### 3. Difference from `BeautifulSoup` (Comparison)
+Both are used to extract/clean data, but they have entirely different philosophies.
+
+* **BeautifulSoup:** It is a **DOM Parser**. It understands the *structure* of HTML (the boxes inside of boxes). It is incredibly smart but relatively slow. 
+  * *Best Use Case:* When you want to pull a specific price out of a complex webpage.
+  * *Example:* `price = soup.find('span', class_='price').text` (BeautifulSoup instantly knows where the span box is).
+* **Regular Expressions (`re`):** It is a **Pattern Matcher**. It does not understand HTML structure at all; it just blindly looks for text patterns. It is incredibly fast but "brittle" (if the website changes by one space, your regex might break).
+  * *Best Use Case:* When you just have a massive wall of raw text (like a 100-page legal document) and you need to rip away all HTML tags or find a phone number.
+  * *Example:* `text = re.sub(r'<[^>]+>', '', html_text)` (Regex blindly deletes anything that looks like `<this>`).
+
+### 4. The `r` Prefix (Raw Strings)
+Whenever you write a Regex pattern in Python, you should **always** put an `r` in front of the string (e.g., `r'\d+'`). 
+* `r` stands for **Raw String**. 
+* In normal Python, backslashes are secret commands (`\n` means "new line"). 
+* In Regex, backslashes are used for math rules (`\d` means "find a digit"). 
+* Putting `r` in front tells Python: *"Ignore normal backslash rules. Treat this string completely raw, exactly as I typed it, so my Regex engine can read it properly."*
+
+### 5. Commonly Used Syntax & Examples
+
+The `re` library relies on special math-like symbols to build patterns.
+
+| Pattern | What it means | Example Use Case |
+|---|---|---|
+| `\d` | Matches any single digit (0-9). | `\d\d\d` matches "911" |
+| `\s+` | Matches one or more spaces, tabs, or newlines. | Cleaning up messy spacing in scraped text. |
+| `+` | Matches one or more of the previous character. | `A+` matches "A" or "AAAAA". |
+| `^` and `$` | Start of the line (`^`) and End of the line (`$`). | Ensuring a string is exactly an email, nothing else. |
+
+**Python Code Examples:**
+
+1. **`re.search()`** (Find the first match)
+```python
+text = "Please contact me at 555-1234 or email me."
+# Find 3 digits, a dash, and 4 digits
+match = re.search(r'\d\d\d-\d\d\d\d', text)
+print(match.group())  # Output: 555-1234
+```
+
+2. **`re.sub()`** (Find and Replace)
+```python
+messy_text = "   This   has   way too \n many spaces.   "
+# Replace all weird space chunks with one single normal space
+clean = re.sub(r'\s+', ' ', messy_text).strip()
+print(clean)  # Output: "This has way too many spaces."
+```
+
+3. **`re.split()`** (Slice a string based on a pattern)
+```python
+law_text = "Section 1: Rent. Section 2: Pets."
+# Split the text every time you see "Section X:"
+chunks = re.split(r'Section \d+:', law_text)
+# chunks becomes: ["", " Rent. ", " Pets."]
+```
+
+---
+
+## Concept 33: Database Families (SQL vs NoSQL vs Vector)
+*Focus: Understanding when to use which database architecture.*
+
+When designing software, choosing the right database is critical. Databases are not one-size-fits-all; they are built for specific types of data and searching.
+
+### 1. Relational Databases (SQL - e.g., SQLite, PostgreSQL)
+* **What it is:** A highly structured grid. Think of it like a strict **Excel Spreadsheet**. Every piece of data must fit perfectly into predefined columns and rows (e.g., `id`, `price`, `bedrooms`).
+* **How it searches:** It uses exact boolean logic (`SELECT * FROM listings WHERE price < 2000`).
+* **Best Use Case:** Financial transactions, user accounts, or hard facts (like Craigslist listing prices).
+* **The Weakness:** It is completely literal. If a user asks for "pet-friendly" listings, but the landlord wrote "dogs allowed", SQL will return zero results because the exact letters don't match. It has no idea what words *mean*.
+
+### 2. Document Databases (NoSQL - e.g., MongoDB)
+* **What it is:** A flexible document store. Think of it like a giant **Filing Cabinet**. Instead of strict rows and columns, you throw raw JSON dictionaries into folders. It doesn't care if one dictionary has 5 keys and another has 50 keys. 
+* **How it searches:** Mostly exact keyword matching or simple indexing, similar to SQL but without the strict schema.
+* **Best Use Case:** Storing massive, unpredictable data like website activity logs, user profiles with varying settings, or rapidly changing data models.
+* **The Weakness:** Just like SQL, it still relies on exact spelling and keywords. It does not understand semantics.
+
+### 3. Vector Databases (e.g., ChromaDB, Pinecone)
+* **What it is:** A database built exclusively for AI. It does not organize data in rows or folders. Instead, it converts data into math and plots it as **Coordinates in a massive Mathematical Universe** (often with 768+ dimensions).
+* **How it searches:** It searches by **Meaning (Semantic Distance)**. 
+* **Best Use Case:** RAG Systems, AI search engines, and recommendation algorithms.
+* **Why it's special:** When the AI turns a legal text into math coordinates, those coordinates represent the *meaning* of the text. If a user asks *"My landlord yelled at my puppy!"*, the Vector Database converts that question into coordinates and instantly finds the closest mathematical chunk. It will return the law on **"Pet Damage Deposits" and "Quiet Enjoyment"**—even if the words "puppy" or "yelled" are nowhere in the actual legal text! It searches by *concept*, not by spelling.
+
+---
+
+## Concept 34: Persistent vs. Ephemeral Memory
+*Focus: Data storage lifetimes in Software Engineering.*
+
+* **Persistent:** Means "save this to my physical hard drive so it survives when I turn off my computer." (e.g., using `chromadb.PersistentClient()` creates actual files on your SSD).
+* **Ephemeral:** Means it only lives in temporary RAM memory and disappears forever the exact moment the Python script finishes running or the computer loses power. (e.g., normal Python variables or standard `chromadb.Client()`).
+
+---
+
+## Concept 35: The Big Picture of AI Models (Generative vs. Embeddings)
+*Focus: The two primary model families used in modern AI architectures.*
+
+In a RAG (Retrieval-Augmented Generation) system, you must use **both** of these models together.
+
+1. **Generative Models (The Talkers):**
+   * *Examples:* `gemini-2.5-flash`, `gpt-4o`.
+   * *Purpose:* These models can speak English, reason, and answer questions. You hand them data, and they "generate" a human-readable response. 
+
+2. **Embedding Models (The Translators):**
+   * *Examples:* `text-embedding-004`, `text-embedding-3-small`.
+   * *Purpose:* These models **cannot talk**. If you say "Hello", they do not reply. Their only job is to translate an English string into an array of floating-point numbers (math vectors). They are strictly used for searching databases by meaning.
+
+---
+
+## Concept 36: Gemini Task Types (`RETRIEVAL_DOCUMENT` vs `RETRIEVAL_QUERY`)
+*Focus: Optimizing math vectors based on the data's purpose.*
+
+When Google's embedding models convert text into math, they want to know *why* you are doing it so they can shape the math perfectly for searching.
+
+* **`RETRIEVAL_DOCUMENT`:** Used to translate the "Answer" (e.g., a standard law, fixed regulation, or fact) into a math vector. It shapes the math like a puzzle piece with a specific hole in it, ready to sit in the database.
+* **`RETRIEVAL_QUERY`:** Used to translate the "User's Question" into a math vector. It shapes the math like the exact puzzle piece that perfectly fits into the Document's hole, ensuring the database instantly matches the Question with the closest Semantic Answer.
