@@ -27,10 +27,12 @@ def normalize_craigslist_post(raw: dict) -> Listing | None:
 
     # --- PRICE ---
     dirty_price = raw.get("price")
-    if dirty_price == "$0" or dirty_price == "":
+    if isinstance(dirty_price, (int, float)):
+        post_price = int(dirty_price)
+    elif dirty_price in ("$0", "", None):
         post_price = 0
     else:
-        post_price = int(dirty_price.replace("$", "").replace(",", "").split("/")[0].strip())
+        post_price = int(str(dirty_price).replace("$", "").replace(",", "").split("/")[0].strip())
 
     # --- stable ID ---
     post_id = raw.get("id", "")

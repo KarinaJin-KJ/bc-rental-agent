@@ -84,21 +84,26 @@ def main():
     for c in candidates:
         print(f"  [{c.get('price', 0)}] {c.get('title', 'No Title')} ({c.get('url', 'No URL')})")
 
-    #7. Run the research agent on the first candidate
+    # 7. Run the research agent on the top candidates
     from src.agent import run_research_agent
+    from src.classifier import classify_listing
+    from src.reporter import generate_report
     
-    print("\n Run the research on the first candidate...")
+    print("\nRunning research agent, classifier, and generating report...")
+    results_for_report = []
+    
     if candidates:
-        first_candidate = candidates[0]
-        agent_result = run_research_agent(first_candidate, reqs)
-        final_report = agent_result["report"]
-        report_evidence = agent_result["evidence"]
+        for candidate in candidates[:1]:  # Top 1 candidate only to avoid Free Tier Rate Limits
+            agent_result = run_research_agent(candidate, reqs)
+            report_text = agent_result["report"]
+            report_evidence = agent_result["evidence"]
+            
+            screening = classify_listing(candidate, report_text, reqs, report_evidence)
+            results_for_report.append({"listing": candidate, "screening": screening})
+            print(f"  [{screening.tier}] {candidate.get('title', '')[:50]}")
 
-        print(f"\n=== RESEARCH REPORT ===")
-        print(final_report)
-
-        print(f"\nGathered {len(report_evidence)} pieces of evidence.")
-    
+        generate_report(results_for_report, reqs, output_path="reports/run_001.md")
+        print("\n✅ Full pipeline complete! Check reports/run_001.md")
     else:
         print("\n No candidates passed the screener. Skipping AI Research.")
 

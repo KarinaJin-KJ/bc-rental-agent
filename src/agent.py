@@ -18,6 +18,9 @@ from google.genai import types
 from src.tools.maps import get_walking_time
 from src.tools.web_search import search_building_reputation
 
+import logging
+logger = logging.getLogger(__name__)
+
 # ==============================================================================
 # 1. THE SYSTEM PROMPT (Get the prompt ready
 # ==============================================================================

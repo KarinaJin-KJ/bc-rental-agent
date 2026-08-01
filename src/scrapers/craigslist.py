@@ -12,6 +12,9 @@ from playwright.sync_api import sync_playwright
 from bs4 import BeautifulSoup
 from src.models import Requirements
 
+import logging
+logger = logging.getLogger(__name__)
+
 def build_search_url(reqs: Requirements) -> str:
     """
     Function: build_search_url
@@ -88,11 +91,9 @@ def fetch_listings(url: str, limit: int = 20) -> list[dict]:
         price_element = box.find("span", class_="priceinfo")
         price_text = price_element.text.strip() if price_element else "$0"
         
-        '''
         # Clean the price string (remove '$' and ',') and convert to an Integer for our database
         price_cleaned = int(price_text.replace("$", "").replace(",", "")) if price_text != "$0" else 0
         
-        '''
         # Extract the Post ID (our custom sticky note "data-pid" on the main box!)
         post_id = box.get("data-pid", "unknown_id")
         
@@ -100,7 +101,7 @@ def fetch_listings(url: str, limit: int = 20) -> list[dict]:
         results.append({
             "id": post_id,
             "title": title,
-            "price": price_text,
+            "price": price_cleaned,
             "url": link,
         })
         

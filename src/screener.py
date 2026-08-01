@@ -17,6 +17,9 @@ from src.models import Requirements
 from src.storage import get_all_listings
 from src.prompts.templates import build_screener_prompt
 
+import logging
+logger = logging.getLogger(__name__)
+
 BATCH_SIZE = 15  # 15 listings per Flash call -- sweet spot for cost vs context
 
 

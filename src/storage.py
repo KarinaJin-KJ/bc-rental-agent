@@ -7,6 +7,8 @@ import json
 import sqlite_utils
 from pathlib import Path
 from src.models import Listing
+import logging
+logger = logging.getLogger(__name__)
 
 # Hardcode the database path to the 'data' folder
 DB_PATH = Path("data/listings.db")
