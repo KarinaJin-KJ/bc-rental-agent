@@ -75,9 +75,9 @@ User Question:
 {user_question}
 """
     
-    # Step 7: Generate the final answer using the Generative Model (e.g., gemini-2.5-flash)
+    # Step 7: Generate the final answer using the Generative Model
     final_response = ai_client.models.generate_content(
-        model='gemini-2.5-flash',
+        model='gemini-2.0-flash',
         contents=prompt_template
     )
     

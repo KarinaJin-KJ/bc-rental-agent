@@ -27,7 +27,11 @@ def build_vector_db():
     db_client = chromadb.PersistentClient(path=CHROMA_DB_DIR)
     
     # I get or create a specific "folder" (collection) in the database for the RTA.
-    collection = db_client.get_or_create_collection(name=COLLECTION_NAME)
+    # I explicitly specify cosine similarity for text semantic search.
+    collection = db_client.get_or_create_collection(
+        name=COLLECTION_NAME,
+        metadata={"hnsw:space": "cosine"}
+    )
     
     # Step 2: Load the Chunks
     # I call my orchestrator function from ingest.py.

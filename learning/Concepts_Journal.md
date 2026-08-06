@@ -165,32 +165,67 @@ Pydantic is the ultimate security guard for your data. You write down a list of 
 
 ---
 
-## Concept 8: Pydantic `Field` & Mutable Defaults (`default_factory`)
-*Code reference: [src/models.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/src/models.py#L19)*
+## Concept 8: Pydantic `Field()` — The Variable Configuration Toolbox
+*Code reference: [src/models.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/src/models.py#L33-L41)*
 
-### 1. Explain Like I'm 5 (ELI5)
-Imagine you give a group of students an assignment, and you hand out *one single piece of paper* for all of them to share. If Student A draws a dog on it, Student B also has a dog on their paper. This is what happens in Python if you write `raw: dict = {}` (Python accidentally hands out the exact same dictionary in memory to every single Listing you create). 
-To fix this, we use `Field(default_factory=dict)`. This acts like a printing press (a factory). Every time a new student (Listing) arrives, the printing press stamps out a brand new, blank, unique piece of paper just for them.
+### 1. Is `Field()` Python syntax or Pydantic?
+* **The syntax (`name: type = value`) is standard Python** called *Type Annotations* (introduced in Python 3.6).
+* **The function `Field(...)` is purely from Pydantic** (`from pydantic import Field`).
+* In standard Python, you can only set a simple static default (like `price: int = 2000`). If you want validation rules, dynamic timestamps, or AI instructions, Pydantic gives you the `Field()` function to configure those extra settings.
 
-### 2. Professional Explanation (For a Senior Engineer)
-"In Python, using mutable objects (like lists or dictionaries) as default class attributes is a common anti-pattern because the object is evaluated once at definition time, leading to shared state across all instances. To prevent this side-effect in our data models, we utilize Pydantic's `Field` function with the `default_factory` parameter. By passing the `dict` callable to `default_factory`, Pydantic executes it dynamically to instantiate a fresh, isolated dictionary in memory every time a new instance of the model is initialized."
+### 2. Explain Like I'm 5 (ELI5)
+Imagine you are building a form on a clipboard.
+- In normal Python, you just draw a blank line: `Score: _____`. Anyone can write `-50` or `"banana"` and Python won't stop them.
+- **Pydantic's `Field()`** is like adding smart rules to that line:
+  - *"Must be a number between 0 and 100!"* (`ge=0, le=100`)
+  - *"Print today's exact time the second this form is opened!"* (`default_factory=datetime.now`)
+  - *"Give every person their own fresh blank notebook, don't share!"* (`default_factory=dict`)
+  - *"Put a sticky note explaining to the robot what to write here!"* (`description="..."`)
 
-### 3. Code & Commands
-| Command / Code | What it does |
-|---|---|
-| `raw: dict = {}` | **The Danger:** Assigns a shared dictionary. Do not use this for class defaults! |
-| `from pydantic import Field` | Imports the advanced settings tool from Pydantic. |
-| `Field(...)` | Allows us to apply advanced constraints (like min/max values) or unique default behaviors to a class variable. |
-| `default_factory=dict` | Tells Pydantic to run the `dict` callable to create a brand new dictionary for every single object created. |
+### 3. Professional Explanation (For a Senior Engineer)
+"Pydantic's `Field()` function is used to customize and add metadata, validation constraints, and dynamic initialization logic to model attributes. While standard Python type hints provide static analysis hints, Pydantic's `Field()` enforces runtime validation. It enables defining dynamic default factories (`default_factory=callable`) to avoid mutable class attribute sharing, numeric boundaries (`ge`, `le`), string pattern constraints, and field descriptions that are automatically serialized into the JSON Schema provided to LLM structured output APIs and OpenAPI documentation."
 
-### 4. Confusion Log
+### 4. The 4 Superpowers of `Field()`
+
+| Superpower | Pydantic Syntax | What it does in real life |
+| :--- | :--- | :--- |
+| **1. Dynamic Defaults & Isolated Objects** | `metadata: dict = Field(default_factory=dict)`<br>`created_at: datetime = Field(default_factory=datetime.now)` | Prevents mutable object sharing bug (`{}`). Generates a fresh, independent dictionary or live clock timestamp every time an instance is created. |
+| **2. Numeric Range Limits (Guardrails)** | `score: float = Field(default=0.0, ge=0.0, le=100.0)` | **`ge`** = Greater than or Equal to ($\ge$).<br>**`le`** = Less than or Equal to ($\le$).<br>Throws an immediate error if a score is $< 0$ or $> 100$. |
+| **3. AI Prompt Instructions & API Docs** | `reasoning: str = Field(description="Step-by-step logic...")` | Converts into JSON Schema description so Gemini/OpenAI knows *how* to generate this field, and displays in FastAPI Swagger UI. |
+| **4. String Length & Format Rules** | `postal_code: str = Field(min_length=6, max_length=7)` | Rejects text that is too short, too long, or fails a regex pattern. |
+
+### 5. Code Comparison: Normal Python vs. Pydantic `Field()`
+
+```python
+from datetime import datetime
+from pydantic import BaseModel, Field
+
+class RentalListing(BaseModel):
+    # 1. Simple static default (normal Python style is fine here)
+    bedrooms: int = 1
+    
+    # 2. Enforcing boundaries (Pydantic Field)
+    composite_score: float = Field(default=0.0, ge=0.0, le=100.0)
+    
+    # 3. Instruction for AI / Gemini (Pydantic Field)
+    summary: str = Field(default="", description="A 2-sentence executive summary of the listing.")
+    
+    # 4. Fresh, unique dictionary for every listing (default_factory)
+    metadata: dict = Field(default_factory=dict)
+    
+    # 5. Live timestamp captured at exact moment of creation (default_factory)
+    scraped_at: datetime = Field(default_factory=datetime.now)
+```
+
+### 6. Confusion Log
 | ❓ What confused me | 💡 The Answer |
-|---|---|
-| Why the underscore in `default_factory`? | Python variables and parameters cannot contain spaces. Programmers use underscores to represent spaces. It just means "default factory". |
-| Why is there an `=` sign inside the parentheses? | In Python, when you call a tool (a function), you pass specific settings into it using `setting_name = value`. We are telling the `Field` tool to set its `default_factory` setting to `dict`. |
-| Why `dict` and not `dict()`? | If we wrote `dict()`, it would run immediately and we'd have the sharing problem again. By writing `dict` (without parentheses), we hand Pydantic the *blueprint*, so Pydantic can build it later when it needs it. |
+| :--- | :--- |
+| Why write `default_factory=datetime.now` instead of `datetime.now()`? | If you write `datetime.now()`, Python executes it **once** when the server boots up (freezing that time for all objects). Writing `datetime.now` (without parentheses) passes the *callable function* to Pydantic so it runs it freshly every time a new instance is created. |
+| When can I just use `= 0` instead of `Field(default=0)`? | If you only need a simple, immutable default value (like an integer `0` or string `"any"`) and don't need min/max constraints or descriptions, `= 0` is completely fine and cleaner! |
+| Is `Field` used in FastAPI? | Yes! FastAPI is built on Pydantic. When you use `Field(description="...")`, it automatically generates interactive documentation in your browser at `/docs`! |
 
 ---
+
 
 ## Concept 9: Python Dunders (Magic Methods) & Execution Standards
 *Code reference: [main.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/main.py#L23-L24)*
@@ -894,3 +929,332 @@ When Google's embedding models convert text into math, they want to know *why* y
 
 * **`RETRIEVAL_DOCUMENT`:** Used to translate the "Answer" (e.g., a standard law, fixed regulation, or fact) into a math vector. It shapes the math like a puzzle piece with a specific hole in it, ready to sit in the database.
 * **`RETRIEVAL_QUERY`:** Used to translate the "User's Question" into a math vector. It shapes the math like the exact puzzle piece that perfectly fits into the Document's hole, ensuring the database instantly matches the Question with the closest Semantic Answer.
+
+---
+
+## Concept 37: Vector Distance Metrics (Cosine Similarity vs. Euclidean Distance)
+*Focus: How Vector Databases mathematically measure similarity between data points.*
+
+When a Vector Database searches for relevant data, it calculates the "distance" between two math vectors. There are two primary mathematical formulas used to do this:
+
+### 1. Cosine Similarity (Angle & Direction)
+* **Explain Like I'm 5 (ELI5):** 
+  Imagine two people pointing their fingers towards a mountain. One person is a tiny toddler standing right in front of you; the other person is a giant standing 10 miles away. Even though their arms are completely different lengths, **they are both pointing in the exact same direction**. Cosine similarity only cares about where the fingers are pointing, not how long the arms are.
+* **How it works:** It measures the cosine of the **angle** between two vectors in multi-dimensional space, completely ignoring how long the vectors are (their magnitude).
+* **Why it's King for AI & Text (NLP):** In text, document length should not penalize meaning. A 5-word sentence about rent and a 500-word essay about rent point in the same conceptual direction. Cosine similarity correctly matches them.
+* **Best Use Cases:**
+  1. **Text Search & RAG Systems:** Matching user queries with articles, legal clauses, or documentation.
+  2. **Recommendation Engines:** Matching users who like similar movie genres regardless of how many total movies they've watched.
+  3. **Topic Modeling:** Grouping articles by subject matter.
+
+### 2. Euclidean Distance / L2 Distance (Straight-Line Distance)
+* **Explain Like I'm 5 (ELI5):** 
+  Imagine taking a physical tape measure and pulling it in a straight line from Dot A to Dot B on a piece of paper. The shorter the tape measure, the closer the two dots are.
+* **How it works:** It calculates the direct geometric straight-line distance ($d = \sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2 + \dots}$) between two coordinate points.
+* **The Fatal Flaw with Text:** Long documents have larger numbers, pushing them physically far away from short documents on a graph. Euclidean distance will mistakenly say a short summary and a long essay are unrelated.
+* **Best Use Cases (Where Quantity & Scale Matter):**
+  1. **GPS & Geospatial Navigation:** Finding the physical distance between two latitude/longitude coordinates on a map.
+  2. **Customer Wealth & Financial Risk:** Differentiating between a person who earns $20,000 and spends 5% vs a person who earns $20,000,000 and spends 5% (scale matters).
+  3. **Computer Vision & Image Brightness:** Detecting how bright or dark a pixel is, rather than just its color hue.
+
+### 3. How Software Engineers Use This
+You don't need to write the trigonometry math by hand; Vector Databases (like ChromaDB) do it automatically under the hood in high-performance C++/Rust.
+* **Configuring the Metric in ChromaDB:**
+  ```python
+  collection = db_client.get_or_create_collection(
+      name="bc_rta",
+      metadata={"hnsw:space": "cosine"}  # Explicitly chooses Cosine Similarity
+  )
+  ```
+* **Querying with `n_results` (Top-K):**
+  ```python
+  results = collection.query(
+      query_embeddings=[query_vector],
+      n_results=3  # Returns the Top 3 closest matches by distance
+  )
+  ```
+
+---
+
+## Concept 38: Explainable AI & Composite Scoring (Multi-Attribute Utility Theory - MAUT)
+*Code reference: [src/classifier.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/src/classifier.py#L42-L130)*
+
+### 1. Explain Like I'm 5 (ELI5)
+Imagine you are judging a science fair. If you just look at a volcano and say "I give this an 8/10", nobody knows why! Did it look cool? Did the student explain the chemistry? Did it blow up safely?
+Instead, you use a **Report Card with 6 clear categories** (Price, Location, Safety, etc.). Each category has a score from 0 to 100, and you multiply each by how important it is. That way, when the student asks "Why did I get an 80?", you can show them the exact math line-by-line.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"Rather than relying on non-deterministic, black-box LLM rating numbers (e.g. asking an LLM to rate 1–10), we implement Multi-Attribute Utility Theory (MAUT) in pure Python. We separate qualitative natural language reasoning (handled by Gemini Flash for constraint vetoes and tier assignment) from quantitative scoring (handled deterministically by Python). We normalize 6 orthogonal dimensions onto a bounded [0, 100] utility space before applying normalized weights ($\sum w_i = 1.0$). This provides auditable, explainable, and reproducible ranking for downstream UI presentation."
+
+### 3. The 6-Dimension Theory & Math Breakdown
+
+| Dimension | Weight | Mathematical Model | Market / Behavioral Theory |
+| :--- | :---: | :--- | :--- |
+| **1. Price Efficiency** | 25% | `max(0, min(100, pct_saved * 100 + 50))` | **Linear Utility with 50 Baseline Anchor:** Meeting exact budget yields a passing 50. Saving 20% yields a rewarding 70. |
+| **2. Transit Convenience** | 25% | `max(0, min(100, 100 - (walk / max_walk) * 50))` | **Vancouver TOD (Transit-Oriented Development):** A 15-min walk is an acceptable baseline (50 score). A 5-min walk is prime (83 score). |
+| **3. Building Reputation** | 20% | `min(100, max(0, 70 - 20*red_flags + 10*positives))` | **Prospect Theory (Asymmetric Loss Aversion):** Bad news (bedbugs, mold, RTB disputes) penalizes 2x harder than positives reward. |
+| **4. Listing Freshness** | 10% | `max(0, 100 - days_old * 7)` | **14-Day Market Decay:** Rental listings older than 14 days have near-zero inquiry success probability. |
+| **5. Universal Amenities** | 10% | `(matched_categories / 5) * 100` | **Objective Category Density:** Rewards 5 universal pillars (Cooling, Laundry, Kitchen, Parking/Storage, Security) without penalizing subjective personal choices (furnished/flooring). |
+| **6. Data Quality** | 10% | `max(0, 100 - unavailable_claims * 25)` | **Epistemic Uncertainty Penalty:** Vague listings that hide addresses or fail tool verification are strictly downranked. |
+
+### 4. Confusion Log
+| ❓ What confused me | 💡 The Answer |
+| :--- | :--- |
+| Why not let Gemini calculate the 0-100 score directly? | LLMs are non-deterministic, frequently make arithmetic calculation mistakes, and cannot guarantee consistent relative weighting. Python math is $0 cost, 0ms latency, 100% deterministic, and easy to unit test. |
+| Why do we clamp with `max(0, min(100, ...))`? | Clamping guarantees boundary safety — a score can never overflow above 100 or drop below 0, preventing math bugs in downstream UI components. |
+
+---
+
+## Concept 39: Defensive Python Inspection (`hasattr`, `round(x, 1)`, RegEx Capture Groups)
+*Code reference: [src/classifier.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/src/classifier.py#L73-L80)*
+
+### 1. Explain Like I'm 5 (ELI5)
+- **`hasattr` (The Doorbell Check):** Before you try to turn a doorknob that might not exist and break your wrist, you check if the door actually has a knob. `hasattr(e, 'claim')` checks if the object actually has a `claim` box before opening it.
+- **`round(x, 1)` (The Penny Rounder):** If a calculator gives you `$15.543291`, you round it to 1 decimal place (`$15.5`) so it looks clean and readable.
+- **RegEx `(\d+)\s*min` (The Number Magnet):** It scans messy text like `"Walk time to station is 6 min"` and pulls out just the number `6`.
+
+### 2. Professional Explanation (For a Senior Engineer)
+"In multi-stage AI pipelines where objects pass through different serialization boundaries (dicts, Pydantic models, JSON strings), defensive programming is essential. We use `hasattr()` for duck-typing verification before attribute access to prevent runtime `AttributeError` exceptions. We use regular expression capture groups `r'(\d+)\s*min'` to robustly extract numeric quantities from unstructured tool outputs, and enforce deterministic floating-point precision across our scoring models via `round(val, 1)`."
+
+### 3. Code & Commands
+| Code Snippet | What it does |
+| :--- | :--- |
+| `round(price_score, 1)` | Rounds a floating-point number to **1 decimal place** (e.g. `15.534` $\rightarrow$ `15.5`). |
+| `hasattr(e, 'claim')` | Returns `True` if object `e` has an attribute/property named `'claim'`. Prevents crashes if `e` is a dict or `None`. |
+| `re.search(r'(\d+)\s*min', text)` | Scans `text` for one or more digits followed by `"min"`. Parentheses `()` define **Capture Group 1**. |
+| `m.group(1)` | Extracts the string matched inside Capture Group 1 (e.g. `"6"`). |
+| `int(m.group(1))` | Converts the extracted string `"6"` into an integer `6` for math calculations. |
+
+---
+
+## Concept 40: FastAPI — The Modern Asynchronous Python Web Framework
+*Code reference: [api/main.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/api/main.py)*
+
+### 1. The Proper Nouns & Nature
+* **What is it?** A modern, high-performance, asynchronous Web Framework (Python library).
+* **Core Foundation:** Built on **Starlette** (lightweight ASGI web engine) and **Pydantic** (data validation and serialization).
+* **Protocol:** Operates on the **ASGI** (*Asynchronous Server Gateway Interface*) standard.
+
+### 2. Explain Like I'm 5 (ELI5)
+Imagine a busy restaurant kitchen with talented chefs (our AI agent, Gemini, Google Maps). But customers in the dining room (the React browser) can't enter the kitchen.  
+**FastAPI is the ultimate digital waiter:**
+1. It takes the customer's order slip and instantly validates it (*"You forgot to set your max budget!"*).
+2. It gives the customer an immediate order ticket (`run_id`) so the dining room doesn't freeze.
+3. It prints a colorful, interactive menu on the wall (`/docs` Swagger UI) so anyone can test any meal with one click!
+
+### 3. Professional Explanation (For a Senior Engineer)
+"FastAPI is an asynchronous Python web framework built on Starlette and Pydantic that leverages standard type hints to deliver high-throughput, non-blocking REST and SSE streaming APIs. Operating natively on the ASGI specification with an event loop, it avoids WSGI thread-blocking bottlenecks during I/O-heavy operations (such as multi-stage LLM calls and web scraping). It provides automated compile-time and runtime serialization, dependency injection, background task dispatching, and zero-configuration OpenAPI/Swagger documentation generation."
+
+### 4. Why it was invented (The Pain it Solves)
+| Old Framework (Flask / Django) | FastAPI Solution |
+| :--- | :--- |
+| **Manual validation:** Writing 30 lines of `if 'price' not in data` checks. | **Automatic Pydantic Validation:** Instant typed request parsing. |
+| **Synchronous thread blocking:** 10 slow AI requests freeze all 10 worker threads. | **Native `async/await` & ASGI:** Handles thousands of concurrent connections. |
+| **Outdated documentation:** Manual Postman or Word docs. | **Auto-generated `/docs` (Swagger UI):** Interactive live testing webpage. |
+
+---
+
+## Concept 41: Asynchronous Request-Reply Pattern (`run_id` Ticket Architecture)
+*Code reference: [api/main.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/api/main.py)*
+
+### 1. The Proper Nouns & Nature
+* **What is it?** An **Architectural Design Pattern** (specifically the *Asynchronous Request-Reply* or *Job-Ticket Pattern*).
+* **What is `run_id`?** A **Correlation Identifier** (a unique token tracking a long-running background task).
+
+### 2. Explain Like I'm 5 (ELI5)
+If you order a complex iced latte at Starbucks, the cashier doesn't force you to stand frozen in front of the register for 5 minutes blocking everyone else.  
+Instead, they hand you a receipt with **Ticket #428 (`run_id`)** in 2 seconds and tell you to step aside. The screen on the wall shows the live status of Ticket #428 (*Grinding $\rightarrow$ Steaming $\rightarrow$ Ready*), and you pick it up when done!
+
+### 3. Professional Explanation (For a Senior Engineer)
+"Because our multi-agent pipeline (scraping, geocoding, RAG, and multi-dimensional LLM scoring) requires 30 to 45 seconds of execution time, a synchronous HTTP request would trigger gateway timeouts (HTTP 504) and exhaust server connection pools. We implemented the Asynchronous Request-Reply architectural pattern. When the client sends `POST /run`, the API generates a unique `run_id` correlation token, registers the job in state memory, schedules the pipeline via `BackgroundTasks`, and returns HTTP 200 within 5 milliseconds. The client then establishes a Server-Sent Events (SSE) stream on `/stream/{run_id}` for real-time progress observability."
+
+### 4. Why Servers have 30–60 Second Timeouts (The 3 Constraints)
+1. **Server Memory & File Descriptor Exhaustion:** Holding thousands of 10-minute connections open drains RAM and crashes the server (`C10K problem`).
+2. **Slowloris Attack Prevention:** Short timeouts prevent hackers from holding server ports hostage with slow dummy packets.
+3. **Mobile Network Instability:** Long connections break constantly on cell towers; tickets let mobile phones reconnect seamlessly without restarting the job.
+
+---
+
+## Concept 42: Modern Web Framework Ecosystem & Architecture Decision Matrix
+*Code reference: Architecture Taxonomy (2026)*
+
+### 1. The 4 Major Web Framework Categories
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       MODERN WEB DEVELOPMENT TAXONOMY                       │
+├───────────────────┬───────────────────┬───────────────────┬─────────────────┤
+│ 1. Frontend       │ 2. BaaS           │ 3. Backend        │ 4. Full-Stack   │
+│    (The Face)     │    (No-Backend)   │    (The Brain)    │    (Meta-Fwk)   │
+├───────────────────┼───────────────────┼───────────────────┼─────────────────┤
+│ React, Vue, Svelte│ Supabase, Firebase│ Python: FastAPI   │ Next.js, Remix, │
+│                   │                   │ Node: Express/Nest│ Nuxt, SvelteKit │
+│                   │                   │ Go: Gin           │                 │
+│                   │                   │ Java: Spring Boot │                 │
+├───────────────────┼───────────────────┼───────────────────┼─────────────────┤
+│ Runs in browser   │ Ready-made cloud  │ Runs heavy custom │ Combines React  │
+│ (DOM UI, clicks,  │ database + auth.  │ logic, AI models, │ + Node.js SSR in│
+│ animations).      │ Great for simple  │ scrapers, math,   │ one TypeScript  │
+│ No direct DB.     │ CRUD data apps.   │ and custom APIs.  │ repository.     │
+└───────────────────┴───────────────────┴───────────────────┴─────────────────┘
+```
+
+### 2. Deep Dive: What is a Full-Stack Meta-Framework (Next.js / Remix)?
+* **Is it popular?** **Yes, it is massively popular!** Next.js (by Vercel) powers companies like Notion, TikTok, Hulu, Twitch, and Nike.
+* **What does it do?** React alone is only a UI library (it cannot render server-side HTML or talk to databases securely). A **Meta-Framework** bundles React with a Node.js web server and a built-in router.
+* **Why people choose Meta-Frameworks (The 2 Big Superpowers):**
+  1. **SEO (Search Engine Optimization):** When Google's web crawler visits a standard React site, it receives an empty HTML shell (`<div id="root"></div>`). Next.js performs **Server-Side Rendering (SSR)** — it generates full HTML on the server so Google can instantly index prices, articles, and product pages.
+  2. **Single-Language Velocity:** Full-stack developers can write frontend UI, database queries, and server endpoints all in TypeScript without switching languages or managing two separate servers.
+
+### 3. Why didn't we use Next.js for our BC Rental Agent? (The Python AI Moat)
+1. **The Python AI Ecosystem:** 95% of AI packages (Gemini SDK with structured outputs, BeautifulSoup scraper, Pydantic, ChromaDB, LangChain) are native to Python, not Node.js.
+2. **Avoiding Redundant Middlemen:** If you used Next.js for an AI agent, Next.js would just be an extra middleman forwarding every request to a Python backend anyway.
+3. **Decoupled Architecture (The Industry Standard for AI Apps):**
+   - **Frontend:** React + Vite (Fast, responsive UI with zero server overhead).
+   - **Backend:** FastAPI in Python (High-speed AI pipeline, SSE streaming, and composite math engine).
+
+### 4. Senior Engineer Framework Decision Matrix
+
+| Application Type | Recommended Stack | Rationale |
+| :--- | :--- | :--- |
+| **AI / Machine Learning / Agentic Systems** | **Python (FastAPI) + React** | Direct access to native AI/ML SDKs, Pydantic type safety, and non-blocking SSE streaming. *(Our BC Rental Agent)* |
+| **E-Commerce / News / SaaS Marketing Sites** | **Next.js (React Full-Stack)** | Maximum Google SEO visibility, server-side rendered product pages, single-language TypeScript speed. |
+| **Simple CRUD Data Applications** | **React + Supabase (BaaS)** | Zero backend server maintenance; instant PostgreSQL database and built-in user login. |
+| **High-Frequency Banking / Microservices** | **Go (Gin) or Java (Spring Boot)** | Extreme raw CPU throughput, strict concurrency, and enterprise typing. |
+
+---
+
+## Concept 43: Server-Sent Events (SSE) — The Real-Time Agent Streaming Protocol
+*Code reference: [api/main.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/api/main.py)*
+
+### 1. What is the Nature of SSE?
+* **What is it?** An official **Web Standard & Streaming Protocol** defined in the HTML5 W3C specification.
+* **Is it language-specific?** **No! Any programming language** (Python, Node.js, Go, Rust, Java, C#) can stream SSE because it operates on plain standard HTTP.
+* **The 2 Rules of the SSE Specification:**
+  1. **The Header:** The server sends HTTP header `Content-Type: text/event-stream`.
+  2. **The Format:** The server sends plain text lines prefixed with `data: ` and terminated by **two newlines (`\n\n`)**:
+     ```text
+     data: {"event": "stage", "message": "Scraping Craigslist..."}\n\n
+     data: {"event": "stage", "message": "Analyzing listing 1/3..."}\n\n
+     data: {"event": "done", "status": "complete"}\n\n
+     ```
+
+### 2. History & Why SSE Exploded in the Generative AI Era
+* **Original Invention (2004–2010):** Created for stock tickers, live sports scores, and social media notifications.
+* **Why AI uses it today (ChatGPT, Claude, Gemini, our Agent):**
+  - An AI workflow takes 20–40 seconds. Forcing the user to stare at a frozen screen is a terrible experience.
+  - **Why not WebSockets?** WebSockets is a heavy two-way protocol requiring custom server handshakes, firewall configuration, and complex reconnection logic.
+  - **Why SSE wins for AI:** AI streaming is strictly **one-way** (Server $\rightarrow$ Browser). SSE runs over standard HTTP, works through corporate firewalls, auto-reconnects natively, and is built directly into every browser via JavaScript's `EventSource`.
+
+### 3. Code Implementation Across the Stack
+
+#### Backend (Python / FastAPI):
+```python
+from fastapi.responses import StreamingResponse
+import json, asyncio
+
+@app.get("/stream/{run_id}")
+async def stream_events(run_id: str):
+    async def event_generator():
+        while True:
+            # Yield formatted SSE data packets
+            yield f"data: {json.dumps({'message': 'Scraping...'})}\n\n"
+            await asyncio.sleep(1)
+            
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
+```
+
+#### Frontend (JavaScript / React):
+```javascript
+// Native browser API — no extra npm packages required!
+const eventSource = new EventSource("http://localhost:8000/stream/a1b2c3d4");
+
+eventSource.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  console.log("Live agent update:", data.message);
+};
+```
+
+---
+
+## Concept 44: Browser Ports & Cross-Origin Resource Sharing (CORS)
+*Code reference: [api/main.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/api/main.py)*
+
+### 1. What is a "Port" (Room Number)?
+* Your computer's IP address (`localhost` / `127.0.0.1`) is the **Apartment Building Address**.
+* A **Port Number** is the **Specific Apartment Room Number** where a program lives:
+  - **Port 5173 (`localhost:5173`):** Where our **React Frontend** lives.  
+    *(Trivia: The letters **V-I-T-E** correspond to numbers **5-1-7-3** on a phone keypad!)*
+  - **Port 8000 (`localhost:8000`):** Where our **FastAPI Backend** lives. *(Standard convention for backend APIs).*
+
+### 2. Why Browsers Block Communication by Default (The Same-Origin Policy - SOP)
+* **The Security Threat:** If you are logged into your bank at `mybank.com` and open `evil-hacker.com` in another tab, malicious JavaScript on `evil-hacker.com` could secretly send requests to transfer your money using your logged-in cookies.
+* **The SOP Defense:** Web browsers enforce a universal rule: If two web apps have a different **Protocol (`http` vs `https`)**, **Domain**, or **Port Number**, they are treated as untrusted strangers and all cross-origin requests are blocked!
+
+### 3. How CORS Solves This (The VIP Guest Pass)
+* **CORS** (*Cross-Origin Resource Sharing*) is an HTTP-header mechanism where the backend server explicitly tells the browser: *"I know and trust `http://localhost:5173`. Allow it to send me requests!"*
+
+```python
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],  # Whitelist React frontend
+    allow_credentials=True,
+    allow_methods=["*"],                      # Allow GET, POST, PUT, DELETE
+    allow_headers=["*"],
+)
+```
+
+---
+
+## Concept 45: HTTP Verbs, Route Decorators & API Endpoint Architecture
+*Code reference: [api/main.py](file:///Users/chloejin/.gemini/antigravity-ide/scratch/bc-rental-agent/api/main.py#L55-L125)*
+
+### 1. The Proper Technical Nouns
+| Syntax in Code | Proper Technical Term | What it means |
+| :--- | :--- | :--- |
+| **`GET`, `POST`** | **HTTP Verbs** (or *HTTP Methods*) | The intended action standard (e.g. "Read" vs "Create"). |
+| **`"/health"`, `"/run"`** | **Endpoint Path** (or *Route URL*) | The specific address/doorway on the server. |
+| **`@app.get(...)`** | **Route Decorator** (or *Route Handler*) | The Python function wrapper that registers an HTTP verb and URL path to a Python function. |
+
+### 2. Universal Rule Across ALL Backend Engineering (The REST CRUD Matrix)
+In web engineering across all languages (FastAPI, Node.js Express, Java Spring Boot, Go Gin), HTTP Verbs map to database/system actions:
+
+```
+┌──────────────┬──────────────────┬─────────────────┬────────────────────────────────┐
+│  HTTP VERB   │ DATABASE ACTION  │ FASTAPI SYNTAX  │ REAL-WORLD EXAMPLE             │
+├──────────────┼──────────────────┼─────────────────┼────────────────────────────────┤
+│ 1. GET       │ Read / Fetch     │ `@app.get(...)` │ "Show me my user profile"      │
+│ 2. POST      │ Create / Submit  │ `@app.post(...)`│ "Submit a new rental search"   │
+│ 3. PUT/PATCH │ Update / Modify  │ `@app.put(...)` │ "Edit my account password"     │
+│ 4. DELETE    │ Delete / Remove  │ `@app.delete()` │ "Delete this saved bookmark"   │
+└──────────────┴──────────────────┴─────────────────┴────────────────────────────────┘
+```
+
+### 3. The 5 Endpoints of the BC Rental Agent Backend
+
+```mermaid
+graph TD
+    Client["Browser / React (Client)"] --> Door1["1. GET /health<br>(System Heartbeat)"]
+    Client --> Door2["2. POST /run<br>(Ticket Issuer)"]
+    Client --> Door3["3. GET /stream/{run_id}<br>(Live Agent Broadcaster)"]
+    Client --> Door4["4. GET /results/{run_id}<br>(Pickup Counter)"]
+    Client --> Door5["5. POST /law-query<br>(Legal Advisor Desk)"]
+
+    Door1 --> Resp1["Returns: {'status': 'ok'} (1ms)"]
+    Door2 --> Resp2["Generates run_id, starts background agent (5ms)"]
+    Door3 --> Resp3["Streams live SSE events: Scraping -> Agent -> Scoring"]
+    Door4 --> Resp4["Returns final 6-dimension classified listings"]
+    Door5 --> Resp5["Searches ChromaDB RAG and answers BC law questions"]
+```
+
+| Endpoint | HTTP Verb | Purpose & Behavior | Boilerplate vs Custom? |
+| :--- | :---: | :--- | :--- |
+| **`GET /health`** | `GET` | Instant 1ms heartbeat ping to verify the server is alive. Used by AWS/Docker monitoring. | **100% Boilerplate** |
+| **`POST /run`** | `POST` | Takes natural language requirement, generates `run_id` ticket, launches `BackgroundTasks` pipeline, returns in 5ms. | **Custom Architecture** (`run_id` pattern) |
+| **`GET /stream/{run_id}`** | `GET` | SSE stream. Pushes live real-time agent thoughts and stage progression to the browser. | **Custom Architecture** (SSE streaming) |
+| **`GET /results/{run_id}`** | `GET` | Retrieves the finalized classified listings with 6-dimension scores and AI reports once complete. | **Custom Architecture** |
+| **`POST /law-query`** | `POST` | Submits legal question to ChromaDB vector search + Gemini RAG engine to return BC Tenancy law answers. | **Custom Architecture** (RAG integration) |
+
+---

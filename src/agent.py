@@ -71,7 +71,7 @@ def run_research_agent(listing_data: dict, user_reqs: Requirements) -> dict:
     
     # Initialize the chat session with the System Prompt and Tools
     chat = client.chats.create(
-        model="gemini-2.5-flash",
+        model="gemini-2.0-flash",
         config=types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT,
             tools=AGENT_TOOLS,

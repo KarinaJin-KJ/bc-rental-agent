@@ -111,4 +111,15 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    # Check if the user passed a law question from the terminal
+    if "--law-query" in sys.argv:
+        idx = sys.argv.index("--law-query")
+        if idx + 1 < len(sys.argv):
+            question = sys.argv[idx + 1]
+            print(f"\n📚 BC RTA Law Query: '{question}'")
+            from src.law_assistant.qa import answer_legal_question
+            answer = answer_legal_question(question)
+            print(f"\nANSWER:\n{answer}\n")
+    else:
+        main()

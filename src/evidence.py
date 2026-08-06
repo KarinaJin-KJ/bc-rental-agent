@@ -11,13 +11,14 @@ logger = logging.getLogger(__name__)
 def create_transit_evidence(map_tool_result: dict, listing_id: str, walk_limit: int) -> Evidence:
     status = map_tool_result.get('status', 'unknown')
     walk_minutes = map_tool_result.get('walk_minutes')
-    if status == 'ok'and walk_minutes is not None:
+    if status == 'ok' and walk_minutes is not None:
         within = walk_minutes <= walk_limit
         return Evidence(
-            claim = f"Walk time to {map_tool_result.get('station')} is {walk_minutes} min ({'within' if within else 'exceeds'} {walk_limit} min limit)",
-            source = "Google Maps Distance Matrix API",
-            confidence = "confirmed",
-            retrieved_at = datetime.now(),
+            claim=f"Walk time to {map_tool_result.get('station')} is {walk_minutes} min ({'within' if within else 'exceeds'} {walk_limit} min limit)",
+            source="Google Maps Distance Matrix API",
+            confidence="confirmed",
+            metadata={"walk_minutes": walk_minutes, "station": map_tool_result.get('station')},
+            retrieved_at=datetime.now(),
         )
     elif status == "address_too_vague":
         return Evidence(

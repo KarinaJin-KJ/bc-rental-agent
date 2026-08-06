@@ -37,7 +37,9 @@ class Evidence(BaseModel):
     claim: str                           # e.g. "Walk time to Broadway SkyTrain is 8 minutes"
     source: str                          # e.g. URL or "Google Maps API"
     confidence: Literal["confirmed", "likely", "uncertain", "unavailable"]
+    metadata: dict = Field(default_factory=dict) # Structured typed data (e.g. {"walk_minutes": 8})
     retrieved_at: datetime = Field(default_factory=datetime.now)
+
 
 class DimensionScore(BaseModel):
     """One scoring dimension with its contribution."""
@@ -46,7 +48,7 @@ class DimensionScore(BaseModel):
     weight: float                        # 0-1, all weights sum to 1
     contribution: float                  # raw_score * weight
 
-class ScreeningResult(BaseModel):
+class ClassifyResult(BaseModel):
     """The agent's verdict on a single listing."""
     listing_id: str
     tier: Literal["strong_match", "needs_confirmation", "rejected"]
@@ -56,3 +58,7 @@ class ScreeningResult(BaseModel):
     confirmation_items: list[str] = []
     evidence: list[Evidence] = []
     agent_notes: str = ""
+
+# Backwards compatibility alias
+ScreeningResult = ClassifyResult
+

@@ -59,9 +59,8 @@ def parse_requirements(user_input: str) -> Requirements:
     }
     """
 
-    # We send the configuration to Gemini
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-2.0-flash",
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
             response_schema=Requirements,
